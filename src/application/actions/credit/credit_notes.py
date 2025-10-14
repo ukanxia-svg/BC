@@ -51,7 +51,7 @@ from domain.utils.get_zip_code import get_zipcode
 from domain.utils.replace_to_str import replace_none, replace_to_str, replace_to_str_json
 from domain.utils.response_message import OkMessage
 from domain.utils.rounder import round_up, round_up_totals, safe_decimal, to_decimal_with_two_places
-from domain.utils.status_enums import CatInvoiceTypes, DocumentTypes, Facturas, FlatFeeStatus, Generico, NotasDeCredito, Subjects, Taxes
+from domain.utils.status_enums import CatInvoiceTypes, DocumentTypes, Facturas, FlatFeeStatus, Generico, NotasDeCredito, Subjects, Taxes, ProfitabilityDestination, CampaingDetail
 from infrastructure.repositories.Contracts import contract_repository
 from infrastructure.session_manager import SessionManager
 from application.actions.custom_action import register_action
@@ -76,7 +76,6 @@ from domain.repositories.cfdis.cfdis import CFDIRepository
 from domain.repositories.base_repository import BaseRepository
 from typing import Optional
 from uuid import UUID
-from uuid_extensions import uuid7
 
 
 logger = logging.getLogger(__name__)
@@ -868,7 +867,7 @@ def create_order(
             "end_date": credit_note.credit_note_date,
             "order_id": uuid7(),
             "other_income_id": uuid7(),
-            "campaign_detail_id": UUID("0187b3f0-3a9a-7e60-8000-000000000001"),
+            "campaign_detail_id": CampaingDetail.DEFAULT.value,
             "subsidiary_id": credit_note.subsidiary_id,
             "business_area_id": business_area_id,
             "cat_other_incomes_type_id": CatInvoiceTypes.OTROS_INGRESOS.value,
@@ -879,7 +878,7 @@ def create_order(
             "cat_moneda_sat_id": credit_note.moneda_sat_id,
             "cat_tax_id": credit_note.iva_cat_taxes_id,
             "object_status_id": Generico.ACTIVO.value,
-            "cat_profitability_destination_id": UUID("0196d618-9f7a-7a25-a0b7-e3d8b1780fc0"),
+            "cat_profitability_destination_id": ProfitabilityDestination.LOCALES.value,
             "is_timbre_prensa": None,
             "special_event_id": None,
             "credit_note_id": credit_note.credit_note_id,

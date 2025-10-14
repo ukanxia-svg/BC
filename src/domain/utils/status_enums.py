@@ -348,3 +348,21 @@ class Subjects(Enum):
         obj = object.__new__(cls)
         obj._value_ = id
         return obj
+
+@unique
+class ProfitabilityDestination(Enum):
+    LOCALES = "0187b3f0-3a9a-7e60-8000-000000000001"
+
+    def __new__(cls, id):
+        obj = object.__new__(cls)
+        obj._value_ = id
+        return obj
+    
+@unique
+class CampaingDetail(Enum):
+    DEFAULT = "0187b3f0-3a9a-7e60-8000-000000000001"
+
+    def __new__(cls, id):
+        obj = object.__new__(cls)
+        obj._value_ = id
+        return obj
