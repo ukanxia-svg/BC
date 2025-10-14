@@ -228,10 +228,6 @@ def _process_operation_number(payment):
             else 0
         )
 
-def _has_exchange_type(payment):
-    return "exchange_type" in payment and payment["exchange_type"]
-
-
 def _handle_new_payment_data(context, new_payment):
     if new_payment:
         response = build_payment_data(context, new_payment)
