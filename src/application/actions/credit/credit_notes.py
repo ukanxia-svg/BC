@@ -1,7 +1,8 @@
 import logging
 from result import Ok, Err
 from uuid_extensions import uuid7
-from domain.entities.invoice.other_income import OtherIncomeInvoice, OtherIncomesDetails
+from domain.entities.other_income.other_incomes_details import OtherIncomeDetail
+from domain.entities.other_income.other_income_invoices import OtherIncomeInvoice
 from domain.repositories.Contract.contract import ContractRepository
 from sqlmodel import select
 from decimal import ROUND_HALF_UP, Decimal
@@ -56,7 +57,7 @@ from infrastructure.repositories.Contracts import contract_repository
 from infrastructure.session_manager import SessionManager
 from application.actions.custom_action import register_action
 from domain.entities.filter import FilterBillingCreditNotes, FilterCreditNotes
-from domain.utils.constants import ActionTypes, ErrorCode, Subsidiaries, AJUSTE_DE_INGRESOS
+from domain.utils.constants import ActionTypes, ErrorCode, Subsidiaries, AJUSTE_DE_INGRESOS, AFECTACION_INGRESOS_SUBJECT_ID
 from pydantic import ValidationError
 
 from domain.entities.credit.credit import (
@@ -79,7 +80,6 @@ from uuid import UUID
 
 
 logger = logging.getLogger(__name__)
-
 
 def validate_not_null_values(values):
     for value in values:
@@ -195,17 +195,16 @@ def _process_credit_note_details(data, credit_note, repository, email, session_m
         domain_events
     )
     data["tracking"] = tracking
-
     
-        
-    # create_order(
-    #     credit_note,
-    #     data.get("credit_note_details"),
-    #     data.get("credit_note_fixed_data"),
-    #     data.get("credit_note_invoices")[0].get("invoice_id"),
-    #     contract_repository,
-    #     domain_events
-    # )
+    if _should_create_order_for_credit_note(credit_note):
+        create_order(
+            credit_note,
+            data.get("credit_note_details"),
+            data.get("credit_note_fixed_data"),
+            data.get("credit_note_invoices")[0].get("invoice_id"),
+            contract_repository,
+            domain_events
+        )
 
     # # Guardar entidades relacionadas
     if not isinstance(tracking, Err):   # criterio de éxito robusto
@@ -217,6 +216,13 @@ def _process_credit_note_details(data, credit_note, repository, email, session_m
         raise Exception(f"{ErrorCode.UNEXPECTED_ERROR.value}: {str(tracking)}")
 
     return data
+
+def _should_create_order_for_credit_note(credit_note):
+    """Revisa si se debe crear una orden para la nota de crédito."""
+    return (
+        credit_note.subject_id == AFECTACION_INGRESOS_SUBJECT_ID
+        and credit_note.subsidiary_id != Subsidiaries.NACIONAL.value
+    )
 
 
 def _validate_detail_fields(detail):
@@ -336,7 +342,7 @@ def _process_credit_note_invoices(invoices, session_manager, email,  subsidiary_
     
         sid: Optional[UUID] = subsidiary_id or None
 
-        
+
         if balance <= 0 or balance == subtotal_related:
             selected_invoice.object_status_id = Facturas.PAGADA.value
             if (
@@ -345,7 +351,7 @@ def _process_credit_note_invoices(invoices, session_manager, email,  subsidiary_
                 and sid != Subsidiaries.NACIONAL.value
             ):
                 _handle_flat_fee(flat_fee_invoice_relation, flat_fee_data)
-
+                
             if (
                 sid is not None
                 and type_invoice == CatInvoiceTypes.OTROS_INGRESOS.value
@@ -377,7 +383,7 @@ def _process_credit_note_invoices(invoices, session_manager, email,  subsidiary_
         other_income_invoice_relation = session_manager.session.exec(oii).first()
         if other_income_invoice_relation:
             other_incomes_details_data = session_manager.session.get(
-                OtherIncomesDetails, other_income_invoice_relation.other_income_detail_id
+                OtherIncomeDetail, other_income_invoice_relation.other_income_detail_id
             )
 
         invoiceRepository = InvoiceRepository(Invoices, session_manager.session)

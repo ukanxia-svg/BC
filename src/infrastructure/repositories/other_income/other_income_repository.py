@@ -2,11 +2,14 @@
 
 from datetime import datetime
 from uuid import UUID
+from typing import Iterable, List
 from sqlmodel import select, update
 from sqlmodel import Session
 from domain.entities.orders.order import Order
+from domain.entities.orders.order_detail import OrderDetail
 from domain.entities.other_income.other_incomes import OtherIncome
 from domain.entities.other_income.other_incomes_details import OtherIncomeDetail
+from domain.utils.status_enums import Generico
 from domain.entities.base_entity import mexico_current_time
 from domain.entities.catalogs.Cat_other_incomes_type import CatOtherIncomesType
 from domain.entities.catalogs.cat_moneda_sat import CatMonedaSat
@@ -120,3 +123,26 @@ class OtherIncomeRepository(GeneralRepository):
         except Exception as e:
             self.session.rollback()
             raise ValueError(f"Error al actualizar is_invoiced: {str(e)}")
+        
+    def fetch_other_income_details_linked_to_credit_note(self, credit_note_uuid: str) -> List[OtherIncomeDetail]:
+        """Obtiene OtherIncomeDetail ligados a la nota de crédito indicada."""
+        return self.session.exec(
+            select(OtherIncomeDetail).where(OtherIncomeDetail.credit_note_id == credit_note_uuid)
+        ).all()
+
+    def fetch_order_details_linked_to_credit_note(self, credit_note_uuid: str) -> List[OrderDetail]:
+        """Obtiene OrderDetail ligados a la nota de crédito indicada."""
+        return self.session.exec(
+            select(OrderDetail).where(OrderDetail.credit_note_id == credit_note_uuid)
+        ).all()
+
+    def fetch_orders_by_ids(self, order_ids: Iterable) -> List[Order]:
+        """Obtiene Orders por sus IDs (si la lista está vacía, regresa [])."""
+        order_id_list = list(order_ids or [])
+        if not order_id_list:
+            return []
+        return self.session.exec(
+            select(Order).where(Order.order_id.in_(order_id_list))
+        ).all()
+
+    
