@@ -87,7 +87,6 @@ def _build_traslado_header(aggregate: InvoiceAggregate, is_exento: bool, importe
     # Agregar IEPS si aplica
     ieps_traslados = _create_ieps_traslado_header(aggregate)
     traslados.extend(ieps_traslados)
-
     # Agregar IVA
     iva_traslado = _create_iva_traslado_header(aggregate, is_exento, importe_trasladado)
     traslados.append(iva_traslado)

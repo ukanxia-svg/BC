@@ -12,9 +12,7 @@ import json
 from application.actions.custom_action import register_action
 from application.events_manager import DOMAIN_EVENTS
 from application.actions.payments.payment_record_notifications import generate_payment_record_notification
-from infrastructure.utils.notification import (
-    new_get_struct_config_notification
-)
+from infrastructure.utils.notification import new_get_struct_config_notification
 from domain.entities.catalogs.cat_formapago_sat import CatFormaPagoSat
 from domain.entities.catalogs.cat_moneda_sat import CatMonedaSat
 from domain.entities.catalogs.cat_taxes import CatTaxes
@@ -35,6 +33,11 @@ from domain.utils.constants import TZ
 from domain.utils.payload import make_payload_serializable
 from domain.utils.replace_to_str import replace_to_str
 from infrastructure.session_manager import SessionManager
+from infrastructure.utils.payment_record_notifications_templates import build_payment_record_pending_proof_retention_notification_html
+from utils.string_utils import human_join, format_currency, format_datetime
+from utils.payment_records_notifications import pending_proof_retention_notification
+from application.utils.payment_record_formatters import format_payment_records_for_notification
+from application.utils.notification_processor import process_pending_proof_retention_notifications
 
 logger = logging.getLogger(__name__)
 
@@ -78,9 +81,6 @@ def create_payment_record_action(data, context):
     except Exception as e:
         logger.error(f"Error creating payment_record : {e}")
         return Err(f"Error creating payment_record in external db: {str(e)}")
-
-
-    
 
 @register_action("billing-collect.payment-record.update.in")
 def update_payment_record_action(data, context):
@@ -141,29 +141,55 @@ def _build_payload(data: dict, parse_date: bool = False) -> dict:
         )
     else:
         payload["date_payment_record"] = data["date_payment_record"]
+    
+    # Required fields
     for key in (
         "customer_id", "company_id", "subsidiary_id", "cat_moneda_sat_id",
         "cat_tax_id", "reference_bankfeed", "bank_account",
         "object_status_id", "cat_formapago_sat_id",
-        "user_id", "reason_rejection",
-        "process_date", "created_at", "created_by",
+        "user_id", "created_at", "created_by",
         "updated_by", "updated_at"
     ):
         payload[key] = data[key]
-    for key in ("total_amount", "subtotal_amount", "tax_amount", "financial_expense", "retention"):
+    
+    # Optional text fields (can be None)
+    payload["reason_rejection"] = data.get("reason_rejection", None)
+    payload["process_date"] = data.get("process_date", None)
+    
+    # Required amount fields
+    for key in ("total_amount", "subtotal_amount"):
         payload[key] = Decimal(data[key])
+    
+    # Optional amount fields (with defaults)
+    payload["tax_amount"] = Decimal(data.get("tax_amount", 0))
+    payload["financial_expense"] = Decimal(data.get("financial_expense", 0))
+    payload["retention"] = Decimal(data.get("retention", 0))
+    
+    # Boolean proof flags (with defaults)
     for key in ("proof_retention", "proof_payment", "proof_extra"):
         payload[key] = data.get(key, False)
 
+    # Conditional proof metadata (only if proof flag is True)
     if payload["proof_payment"]:
-        payload["proof_payment_archive"] = data.get("proof_payment_archive")
-        payload["proof_payment_date"]    = data.get("proof_payment_date")
+        payload["proof_payment_archive"] = data.get("proof_payment_archive", None)
+        payload["proof_payment_date"] = data.get("proof_payment_date", None)
+    else:
+        payload["proof_payment_archive"] = None
+        payload["proof_payment_date"] = None
+        
     if payload["proof_retention"]:
-        payload["proof_retention_archive"] = data.get("proof_retention_archive")
-        payload["proof_retention_date"]    = data.get("proof_retention_date")
+        payload["proof_retention_archive"] = data.get("proof_retention_archive", None)
+        payload["proof_retention_date"] = data.get("proof_retention_date", None)
+    else:
+        payload["proof_retention_archive"] = None
+        payload["proof_retention_date"] = None
+        
     if payload["proof_extra"]:
-        payload["proof_extra_archive"] = data.get("proof_extra_archive")
-        payload["proof_extra_date"]    = data.get("proof_extra_date")
+        payload["proof_extra_archive"] = data.get("proof_extra_archive", None)
+        payload["proof_extra_date"] = data.get("proof_extra_date", None)
+    else:
+        payload["proof_extra_archive"] = None
+        payload["proof_extra_date"] = None
 
     return payload
 
@@ -247,4 +273,25 @@ def payment_record_created_action(data, context):
         return Err(f"Error creating payment_record in external db: {str(e)}")
 
 
+@register_action("billing-collect.pending-proof-retention.notify.in")
+def task_pending_proof_retention_notify_action(data, context):
+    logger.info("Pending proof retention notify action %s", context["request_id"])
+    
+    payment_records = data.get('payment_records', [])
+    format_payment_records_for_notification(payment_records)
+    
+    try:
+        with SessionManager() as session_manager:
+            process_pending_proof_retention_notifications(
+                data,
+                context["event"],
+                session_manager.session
+            )
+    except Exception as notify_error:
+        logger.error(f"Error generando notificación para pending proof retention: {notify_error}")
+        return Err(f"Error processing notification: {str(notify_error)}")
+
+    return Ok({
+        "message": "Pending proof retention notification processed successfully"
+    })
 

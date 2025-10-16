@@ -226,6 +226,7 @@ def _process_account_relation(session, account_relation, notification_config, ev
         return
     
     service = BaseRepository(CatService, session).get_by_id(account.service_id, "service_id")
+    
     if not _is_valid_service(service):
         return
 
@@ -233,6 +234,7 @@ def _process_account_relation(session, account_relation, notification_config, ev
         template_id=template_id,
         object_type_id=TemplateContentType.DINAMICO.value
     )
+    
     if not template_contents:
         return
 
@@ -257,6 +259,7 @@ def _process_notification_event(session, item_notification_event, event, struct_
     config_accounts = BaseRepository(NotificationConfigAccount, session).find_by(
         config_id=item_notification_event.config_id
     )
+    
     if not config_accounts:
         return
 
@@ -274,6 +277,7 @@ def new_get_struct_config_notification(event, session):
             session = session.session
 
         notification_event_results = BaseRepository(NotificationEvent, session).find_by(event=event)
+
         if not notification_event_results:
             return struct_notification
 

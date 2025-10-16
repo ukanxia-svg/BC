@@ -1,8 +1,8 @@
 from boto3.dynamodb.types import TypeDeserializer, TypeSerializer
 from typing import Any, Dict
-from boto3.dynamodb.conditions import Key
 from datetime import datetime
 from collections.abc import Sequence
+from itertools import count
 
 class DynamoItem:
     @staticmethod
@@ -57,6 +57,8 @@ class DynamoUpdateExpression:
         }
 
 class DynamoScanExpression:
+    _counter = count()  # Contador global para placeholders únicos
+    
     def __init__(self, filters: dict, projection_fields: list[str]):
         self.filters = filters
         self.projection_fields = projection_fields
@@ -102,9 +104,91 @@ class DynamoScanExpression:
     def _process_nested_in_operator(self, field_name, values, serializer):
         return self._process_in_operator(field_name, values, serializer)
 
+    def _process_comparison_operator(self, value, operator, serializer):
+        """Procesa operadores de comparación como <, >, <=, >="""
+        if isinstance(value, dict):
+            field = value.get("field")
+            comparison_value = value.get("value")
+        else:
+            raise ValueError(f"Comparison operator expects dict with 'field' and 'value', got: {value}")
+        
+        name_placeholder = f"#{field}"
+        value_placeholder = f":{field}_comp_{next(self._counter)}"
+        self.expression_attribute_names[name_placeholder] = field
+        self.expression_attribute_values[value_placeholder] = serializer.serialize(comparison_value)
+        return f"{name_placeholder} {operator} {value_placeholder}"
+
+    def _process_not_equal_operator(self, value, serializer):
+        """Procesa el operador de no igual ($ne)"""
+        if isinstance(value, dict):
+            field = value.get("field")
+            ne_value = value.get("value")
+        else:
+            raise ValueError(f"Not equal operator expects dict with 'field' and 'value', got: {value}")
+        
+        name_placeholder = f"#{field}"
+        value_placeholder = f":{field}_ne_{next(self._counter)}"
+        self.expression_attribute_names[name_placeholder] = field
+        self.expression_attribute_values[value_placeholder] = serializer.serialize(ne_value)
+        return f"{name_placeholder} <> {value_placeholder}"
+
+    def _process_exists_operator(self, value, serializer):
+        """Procesa el operador attribute_exists"""
+        if isinstance(value, dict):
+            field = value.get("field")
+        elif isinstance(value, str):
+            field = value
+        else:
+            raise ValueError(f"Exists operator expects dict with 'field' or string field name, got: {value}")
+        
+        name_placeholder = f"#{field}"
+        self.expression_attribute_names[name_placeholder] = field
+        return f"attribute_exists({name_placeholder})"
+
+    def _process_not_exists_operator(self, value, serializer):
+        """Procesa el operador attribute_not_exists"""
+        if isinstance(value, dict):
+            field = value.get("field")
+        elif isinstance(value, str):
+            field = value
+        else:
+            raise ValueError(f"Not exists operator expects dict with 'field' or string field name, got: {value}")
+        
+        name_placeholder = f"#{field}"
+        self.expression_attribute_names[name_placeholder] = field
+        return f"attribute_not_exists({name_placeholder})"
+
+    def _process_nested_operators(self, field, operators_dict, serializer):
+        """Procesa operadores anidados como {"field": {"$lt": "value"}}"""
+        parts = []
+        for operator, op_value in operators_dict.items():
+            if operator == "$lt":
+                parts.append(self._process_comparison_operator({"field": field, "value": op_value}, "<", serializer))
+            elif operator == "$lte":
+                parts.append(self._process_comparison_operator({"field": field, "value": op_value}, "<=", serializer))
+            elif operator == "$gt":
+                parts.append(self._process_comparison_operator({"field": field, "value": op_value}, ">", serializer))
+            elif operator == "$gte":
+                parts.append(self._process_comparison_operator({"field": field, "value": op_value}, ">=", serializer))
+            elif operator == "$ne":
+                parts.append(self._process_not_equal_operator({"field": field, "value": op_value}, serializer))
+            elif operator == "$eq":
+                # Para $eq usamos el método de igualdad existente
+                name_placeholder = f"#{field}"
+                value_placeholder = f":{field}_eq_{next(self._counter)}"
+                self.expression_attribute_names[name_placeholder] = field
+                self.expression_attribute_values[value_placeholder] = serializer.serialize(op_value)
+                parts.append(f"{name_placeholder} = {value_placeholder}")
+            elif operator == "$in":
+                parts.append(self._process_in_operator(field, op_value, serializer))
+            else:
+                raise ValueError(f"Unsupported nested operator: {operator}")
+        
+        return " AND ".join(parts) if len(parts) > 1 else parts[0]
+
     def _process_equality_condition(self, key, value, serializer):
         name_placeholder = f"#{key}"
-        value_placeholder = f":{key}"
+        value_placeholder = f":{key}_eq_{next(self._counter)}"
         self.expression_attribute_names[name_placeholder] = key
         self.expression_attribute_values[value_placeholder] = serializer.serialize(value)
         return f"{name_placeholder} = {value_placeholder}"
@@ -120,9 +204,26 @@ class DynamoScanExpression:
             field = value.get("field")
             values = value.get("values", [])
             return self._process_in_operator(field, values, serializer)
+        elif key == "$lt":
+            return self._process_comparison_operator(value, "<", serializer)
+        elif key == "$lte":
+            return self._process_comparison_operator(value, "<=", serializer)
+        elif key == "$gt":
+            return self._process_comparison_operator(value, ">", serializer)
+        elif key == "$gte":
+            return self._process_comparison_operator(value, ">=", serializer)
+        elif key == "$ne":
+            return self._process_not_equal_operator(value, serializer)
+        elif key == "$exists":
+            return self._process_exists_operator(value, serializer)
+        elif key == "$not_exists":
+            return self._process_not_exists_operator(value, serializer)
         elif isinstance(value, dict) and "$in" in value:
             values = value["$in"] or []
             return self._process_nested_in_operator(key, values, serializer)
+        elif isinstance(value, dict):
+            # Manejar operadores anidados como {"field": {"$lt": "value"}}
+            return self._process_nested_operators(key, value, serializer)
         else:
             return self._process_equality_condition(key, value, serializer)
 
