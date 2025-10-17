@@ -840,10 +840,7 @@ class CustomerRepository:
             .select_from(CustomerNames)
             .outerjoin(
                 CustomerNamesPreferences,
-                and_(
-                    CustomerNames.customer_name_id == CustomerNamesPreferences.customer_name_id,
-                    CustomerNames.subsidiary_id == CustomerNamesPreferences.subsidiary_id
-                )
+                CustomerNames.customer_name_id == CustomerNamesPreferences.customer_name_id
             )
             .where(CustomerNames.object_status_id == StatusCustomerNames.ACTIVO.value)
         )

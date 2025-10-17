@@ -4,7 +4,7 @@ import copy
 from result import Err, Ok
 from domain.utils.constants import Subsidiaries, TZ, ErrorCode, OkCode, CatDocumentTypes, CatRegimenfiscalSat, EVENT_INVOICE_BATCH, CatMetodoPagoSatIds
 from domain.entities.invoice.invoices_batch import InvoicesBatch, InvoicesBatchDetail
-from domain.utils.status_enums import Generico, Taxes, rfc_public, PagosCopan, Usocfdi
+from domain.utils.status_enums import Generico, Taxes, rfc_public, PagosCopan, Usocfdi, GeneralPublicRFC
 from uuid_extensions import uuid7
 from sqlalchemy import update
 from domain.utils.replace_to_str import replace_to_str
@@ -310,7 +310,7 @@ class InvoiceBatchRepository:
 
         tax_factor = detail.get("local_tax_factor", "")
         if tax_factor is not None and tax_factor.strip().upper() not in {"TASA", "CUOTA"}:
-            error = f"{error}FACTOR_IMP_LOCAL no valido, "
+            error = f"{error}FACTOR_IMP_LOCAL no válido, "
         tax_type = detail.get("local_tax_type", "RETENCION")
         if tax_type is not None and tax_type.strip().upper() != "RETENCION":
             tax_type = "RETENCION"
@@ -318,11 +318,11 @@ class InvoiceBatchRepository:
             tax_fee = Decimal(detail.get("local_tax_fee", "0").strip())
         except (InvalidOperation, ValueError):
             tax_fee = Decimal("1")
-            error = f"{error}TASA_IMP_LOCAL no valido, "
+            error = f"{error}TASA_IMP_LOCAL no válido, "
         if (tax_fee % 1 != 0) or (
                 tax_factor.strip().upper() == "TASA" and not (1 <= tax_fee <= 100)
             ):
-            error = f"{error}TASA_IMP_LOCAL no valido, "
+            error = f"{error}TASA_IMP_LOCAL no válido, "
         new_detail["local_tax_factor"] = detail.get("local_tax_factor", "")
         new_detail["local_tax_type"] = tax_type
         new_detail["local_tax_fee"] = detail.get("local_tax_fee", "")
@@ -369,10 +369,10 @@ class InvoiceBatchRepository:
 
     def validateClassification(self, row):
         columns = {
-            "invoice_classification_id": "Clasificación de factura invalido",
-            "cat_invoice_type_id": "Tipo de factura invalido",
-            "cat_invoice_subcategory_id": "Subcategoria de factura invalido",
-            "cat_payment_invoice_id": "Pago de factura invalido",
+            "invoice_classification_id": "Clasificación de factura inválido",
+            "cat_invoice_type_id": "Tipo de factura inválido",
+            "cat_invoice_subcategory_id": "Subcategoria de factura inválido",
+            "cat_payment_invoice_id": "Pago de factura inválido",
         }
 
         row = self.popEmpty(row)
@@ -395,7 +395,7 @@ class InvoiceBatchRepository:
             "company_id": "No hay compañía",
             "cat_serie_id": "Serie incorrecto",
             "business_area_id": "Area incorrecta",
-            "regimen_fiscal_emisor_value": "Régimen fiscal de compañía invalido",
+            "regimen_fiscal_emisor_value": "Régimen fiscal de compañía inválido",
         }
 
         return self.searchColumsInJson(row, columns)
@@ -462,7 +462,8 @@ class InvoiceBatchRepository:
 
     @staticmethod
     def _is_public_customer(rfc):
-        return rfc in rfc_public
+        normalized_rfc = (rfc or "").replace("-", "").strip().upper()
+        return normalized_rfc in {r.replace("-", "").strip().upper() for r in rfc_public}
 
     def _process_public_customer(self, row, new_row, customer_entity, cat_repository):
         self._initialize_general_public_data(new_row)
@@ -489,7 +490,7 @@ class InvoiceBatchRepository:
             row["gp_periodicidad_sat"]
         )
 
-        if customer_entity.rfc == 'XAXX010101000':
+        if customer_entity.rfc == GeneralPublicRFC.NACIONAL.value:
             self._handle_periodicidad_for_xaxx(row, new_row, periodicidad_data)
 
         self._set_regimen_fiscal_by_periodicidad(row, new_row)
@@ -530,7 +531,7 @@ class InvoiceBatchRepository:
 
     @staticmethod
     def _process_meses_data(row, new_row, customer_entity, cat_repository):
-        if not (row.get("gp_meses_sat") and customer_entity.rfc == 'XAXX010101000'):
+        if not (row.get("gp_meses_sat") and customer_entity.rfc == GeneralPublicRFC.NACIONAL.value):
             return
 
         meses_data = cat_repository.get_cat_meses_data_by_meses_sat(row["gp_meses_sat"])
@@ -543,7 +544,7 @@ class InvoiceBatchRepository:
     def _finalize_public_customer_data(new_row, customer_entity, row):
         new_row['general_public']['general_public_id'] = str(uuid7())
 
-        if customer_entity.rfc == 'XAXX010101000':
+        if customer_entity.rfc == GeneralPublicRFC.NACIONAL.value:
             new_row['general_public']['year'] = row.get("gp_year")
             new_row['cat_metodopago_sat_id'] = PagosCopan.UNA_SOLA_EXHIBICION.value
             new_row['metodo_pago_value'] = "PUE"
@@ -614,8 +615,8 @@ class InvoiceBatchRepository:
                     new_detail["iva_amount_withheld"] = detail.get("withheld_iva_tax_number")
                     detail["iva_amount_withheld"] = Decimal(detail.get("withheld_iva_tax_number", 0.0)) * detail["subtotal"]
                 else:
-                    error = (f"Tasa iva retenido no valido({detail.get('withheld_iva_tax_number')}), ")
-                    logger.info(f"request_id: {self.request_id} - response: Tasa iva retenido no valido")
+                    error = (f"Tasa iva retenido no válido({detail.get('withheld_iva_tax_number')}), ")
+                    logger.info(f"request_id: {self.request_id} - response: Tasa iva retenido no válido")
             elif detail.get("ieps_tax_number") not in [None, "0", 0, ""]:
                 filter_tax = FilterInvoicesBatch(
                     subsidiary_id=Subsidiaries.NACIONAL.value,
@@ -630,8 +631,8 @@ class InvoiceBatchRepository:
                     new_detail["ieps_amount"] = detail.get("ieps_tax_number")
                     detail["ieps_amount"] = Decimal(detail.get("ieps_tax_number", 0.0)) * detail["subtotal"]
                 else:
-                    error = (f"{error}Tasa IEPS no valido({detail.get('ieps_tax_number')}), ")
-                    logger.info(f"request_id: {self.request_id} - response: Tasa IEPS no valido")
+                    error = (f"{error}Tasa IEPS no válido({detail.get('ieps_tax_number')}), ")
+                    logger.info(f"request_id: {self.request_id} - response: Tasa IEPS no válido")
         except Exception as e:
             logger.error(f"request_id: {self.request_id} - response: {e}", exc_info=True, stack_info=True)
             return Err(ErrorCode.UNEXPECTED_ERROR.value)
@@ -826,6 +827,7 @@ class InvoiceBatchRepository:
 
     def customerCompany(self, row, new_row):
         try:
+
             repositories = self._initialize_customer_company_repositories()
             error_accumulator = []
 
@@ -840,11 +842,18 @@ class InvoiceBatchRepository:
 
             final_error = "".join(filter(None, error_accumulator))
 
+            if self._incorrect_zip_code(row.get("cp", ""), row.get("rfc", "")):
+                final_error = "Código postal no válido, "
         except Exception as e:
             logger.error(e, exc_info=True, stack_info=True)
             return Err(ErrorCode.UNEXPECTED_ERROR.value)
 
         return row, new_row, final_error
+    
+    def _incorrect_zip_code(self, cp, rfc):
+        if self._is_public_customer(rfc):
+            return False
+        return not (cp and cp.isdigit() and len(cp) == 5)
 
     def _initialize_customer_company_repositories(self):
         return {
@@ -943,7 +952,7 @@ class InvoiceBatchRepository:
 
     @staticmethod
     def _is_general_public_customer(customer_data):
-        return customer_data.rfc == 'XAXX010101000'
+        return customer_data.rfc == GeneralPublicRFC.NACIONAL.value
 
     def _validate_general_public_data(self, new_row):
         new_row["general_public"], gp_error = self.validateGp(
@@ -1268,9 +1277,9 @@ class InvoiceBatchRepository:
                 new_row["import_retained"]["amount_retained"] = str(retained_decimal)
                 new_row["import_retained"]["type_retained"] = "PORCENTAJE"
             else:
-                error = "TASA_RETENCION no es valido, "
+                error = "TASA_RETENCION no es válido, "
         except (InvalidOperation, TypeError, ValueError):
-            error = "TASA_RETENCION no es valido, "
+            error = "TASA_RETENCION no es válido, "
 
         return row, new_row, error
 
