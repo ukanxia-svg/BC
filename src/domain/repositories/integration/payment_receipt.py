@@ -70,7 +70,7 @@ class PaymentReceiptRepository(BaseRepository):
     
     def create_payment_receipt_by_payment(self, payment_id):
         try:
-            query = select(PaymentInvoice.payment_invoice_id).where(Payment.payment_id == payment_id)
+            query = select(PaymentInvoice.payment_invoice_id,PaymentInvoice.invoice_id, PaymentInvoice.payment_id).where(Payment.payment_id == payment_id)
             for item in self.session_manager.session.exec(query).all():
                 data = item._asdict()
                 data["rel_id"] = data.pop("payment_invoice_id")
