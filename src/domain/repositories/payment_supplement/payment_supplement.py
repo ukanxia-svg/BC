@@ -12,6 +12,7 @@ from domain.entities.catalogs.subsidiary_companies import SubsidiaryCompanies
 from domain.entities.catalogs.object_status import ObjectStatus
 from domain.entities.catalogs.cat_status import CatStatus
 from domain.entities.catalogs.subsidiary_companies import SubsidiaryCompanies
+from domain.entities.catalogs.cat_banking_institutions import CatBankingInstitution
 from domain.entities.companies.subsidiary import Subsidiaries
 from domain.entities.customers.customers import Customers
 from domain.entities.invoice.electronic_postmark import ElectronicPostmark
@@ -115,13 +116,11 @@ class PaymentComplementRepository:
 
     def get_next_tracking_folio_electronic_postmark(self):
         try:
-            result = self.session_manager.session.execute(
-                text(f'SELECT nextval(\'{SCHEMA_BILLING}."SEQ_ELECTRONIC_POSTMARK"\');')
-            )
-            next_val = result.fetchone()[0]
-            return next_val
+            from infrastructure.repositories.Electronic_Postmark.electronic_postmark import ElectronicPostmarkRepository
+            electronic_postmark_repository = ElectronicPostmarkRepository(self.session_manager.session)
+            return electronic_postmark_repository.get_tracking_folio_next(document_type="COMPLEMENTO_DE_PAGO")
         except Exception as e:
-            logger.error(f"Unexpected error at get_next_tracking_folio_electronic_postmark: {str(e)}")
+            self.logger.error(f"Unexpected error at get_next_tracking_folio_electronic_postmark: {str(e)}")
             return None
 
     def create_payment_supplement_internal(self, payments, customer_id, subsidiary_id, company_id, context, dont_create_supplement_group=False):
@@ -236,16 +235,25 @@ class PaymentComplementRepository:
                 return []
 
             formatted_folio_subquery = (
-            select(
-                PaymentSupplementDoctoRel.payment_supplement_id,
-                func.array_agg(InvoiceFixData.formatted_folio.distinct()).label("related_invoice_formatted_folios")
+                select(
+                    PaymentSupplementDoctoRel.payment_supplement_id,
+                    func.array_agg(InvoiceFixData.formatted_folio.distinct()).label("related_invoice_formatted_folios")
+                )
+                .join(Invoice, PaymentSupplementDoctoRel.invoice_id == Invoice.invoice_id)
+                .join(InvoiceFixData, Invoice.invoice_id == InvoiceFixData.invoice_id)
+                .group_by(PaymentSupplementDoctoRel.payment_supplement_id)
+                .subquery()
             )
-            .join(Invoice, PaymentSupplementDoctoRel.invoice_id == Invoice.invoice_id)
-            .join(InvoiceFixData, Invoice.invoice_id == InvoiceFixData.invoice_id)
-            .group_by(PaymentSupplementDoctoRel.payment_supplement_id)
-            .subquery()
-        )
-            
+
+            pay_id_subquery = (
+                select(
+                    PaymentSupplementComplement.payment_supplement_id,
+                    func.array_agg(PaymentSupplementComplement.pay_id.distinct()).label("related_pay_ids")
+                )
+                .group_by(PaymentSupplementComplement.payment_supplement_id)
+                .subquery()
+            )
+
             ElectronicPostmarkInvoice = aliased(ElectronicPostmark)
 
             RelatedPaymentSupplement = aliased(PaymentSupplement)
@@ -278,7 +286,8 @@ class PaymentComplementRepository:
                     InvoiceFixData.formatted_folio.label("bill_if_folio"),
                     RelatedPaymentSupplementFixedData.formatted_folio.label("related_payment_supplement_formated_folio"),
                     Payment.reference_bankfeed.label("sap_reference"),
-                    formatted_folio_subquery.c.related_invoice_formatted_folios
+                    formatted_folio_subquery.c.related_invoice_formatted_folios,
+                    pay_id_subquery.c.related_pay_ids
                 ).join(
                     Subsidiaries, Subsidiaries.subsidiary_id == PaymentSupplement.subsidiary_id, isouter=True
                 ).join(
@@ -311,6 +320,8 @@ class PaymentComplementRepository:
                     Payment, Payment.payment_id == PaymentSupplement.payment_id, isouter=True
                 ).join(
                     formatted_folio_subquery, formatted_folio_subquery.c.payment_supplement_id == PaymentSupplement.payment_supplement_id, isouter=True
+                ).join(
+                    pay_id_subquery, pay_id_subquery.c.payment_supplement_id == PaymentSupplement.payment_supplement_id, isouter=True
                 ).distinct(
                     PaymentSupplement.payment_supplement_id
                 ).order_by(
@@ -1371,6 +1382,19 @@ class PaymentComplementRepository:
             return True
         return False
 
+    def _check_existing_payment_supplement_complements_for_pay_id(self, payment_id):
+        """Check if there are existing valid payment supplement complements for a given payment_id and returning a its PAY_ID else return the next sequence value for PAY_ID"""
+        existing_complements = self.session_manager.session.query(
+            PaymentSupplementComplement.pay_id
+        ).filter(
+            PaymentSupplementComplement.payment_id == payment_id
+        ).all()
+
+        if existing_complements:
+            return existing_complements[0].pay_id
+
+        return self.get_next_payment_supplement_complement_pay_id()
+
     def _create_complement_entities(self, foundPayment, new_payment_supplement_id, new_payment_supplement_data_banking, 
                                   foundLastInvoice, foundPaymentInvoiceComplement, foundSubsidiary, created_by_email):
         """Create complement entities."""
@@ -1399,7 +1423,7 @@ class PaymentComplementRepository:
             payment_pago_monto=foundPayment.total_amount,
             payment_operation_number=foundPayment.operation_number or None,
             payment_objeto_imp_dr=foundLastInvoice.objeto_impuesto or None,
-            pay_id=self.get_next_payment_supplement_complement_pay_id(),
+            pay_id=self._check_existing_payment_supplement_complements_for_pay_id(foundPayment.payment_id),
             created_by=created_by_email,
             created_at=pendulum.now(TZ)
         )
@@ -2012,3 +2036,20 @@ class PaymentComplementRepository:
         except Exception as e:
             self.logger.error(f"\nError at send_payment_supplement_from_pue_invoice: {str(e)}\n")
             return {"error": str(e)}
+
+    def get_banking_institutions_for_supplement_group(self):
+        try:
+            allBankingInstitutions = self.session_manager.session.query(
+                CatBankingInstitution.cat_banking_institution_id,
+                CatBankingInstitution.short_name,
+                CatBankingInstitution.name,
+                CatBankingInstitution.bank_account,
+                CatBankingInstitution.bank_reference,
+                CatBankingInstitution.object_status_id,
+                CatBankingInstitution.rfc,
+                CatBankingInstitution.sap_bank,
+                CatBankingInstitution.external_id,
+            ).all()
+            return allBankingInstitutions
+        except Exception as e:
+            self.logger.error(f"\nError at get_banking_institutions_for_supplement_group: {str(e)}\n")

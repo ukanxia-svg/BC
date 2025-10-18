@@ -91,7 +91,6 @@ def get_associated_payments(data, context):
         )
         return {"error": str(e)}
 
-
 @register_action("billing-collect.debug-payment.update.in")
 def debug_bank_deposit(data, context):
     try:
@@ -115,26 +114,63 @@ def debug_bank_deposit(data, context):
         logger.error(f"\nError at debug_payment: {str(e)}, data: {data}\n")
         return {"error": str(e)}
 
+@register_action("billing-collect.customer-associate-payment.update.in")
+def associate_customer(data, context):
+    try:
+        if not data:
+            return {"error": "payment data not provided"}
+        result = execute_action(
+            "associate_customer", "associate_customer", data, context
+        )
+
+        event, data_out = result.value 
+
+        logger.info("Associate customer data OUT: %s",
+        json.dumps(result.value, indent=4, default=str))
+
+        DOMAIN_EVENTS[context["event"]][0]["event"] = event
+        DOMAIN_EVENTS[context["event"]][0]["data"] = deep_type_to_string(
+            data_out
+        )
+
+        return Ok("associate correctly")
+    except Exception as e:
+        logger.error(f"\nError at associate_customer: {str(e)}, data: {data}\n")
+        return {"error": str(e)}
+
 
 @register_action("billing-collect.edit-payment.update.in")
 def edit_payment(data, context):
     try:
-        payments = data.get("edit_payment_body", [])
-        if not payments:
+        edit_payment = data.get("modified_payment", [])
+        edit_transfer = data.get("edit_payment_body", [])
+        if not edit_payment and not edit_transfer:
             return {"error": "payments not provided"}
         
+        if edit_payment:
+            function = "edit_transfer_origin"
+            payments = edit_payment
+        elif edit_transfer:
+            function = "edit_transfer"
+            payments = edit_transfer
         validation_error = _validate_and_process_payments(payments)
         if validation_error:
             return validation_error
         
-        results = execute_action("edit_payment", "edit_payment", payments, context)
-        result, new_payment = results.value
+        results = execute_action("edit_payment", function, payments, context)
+        new_payment, result, event = results.value
+
+        if isinstance(result, dict) and "error" in result:
+            return result
         
-        response_error = _handle_new_payment_data(context, new_payment)
+        response_error, new_result = _handle_new_payment_data(context, new_payment)
         if response_error:
             return response_error
         
-        _log_successful_edit_result(results, result, context)
+        if new_result:
+            result = new_result
+        
+        _log_successful_edit_result(results, result, context, event)
         
         return Ok("Bank deposit editado correctamente - " + datetime.now().isoformat())
         
@@ -182,7 +218,6 @@ def _has_payment_total_amount(payment):
     return "total_amount" in payment and payment["total_amount"]
 
 
-
 def _process_operation_number(payment):
     if "operation_number" in payment:
         payment["operation_number"] = (
@@ -200,7 +235,6 @@ def _process_exchange_type(payment):
             else 0
         )
 
-
 def _has_exchange_type(payment):
     return "exchange_type" in payment and payment["exchange_type"]
 
@@ -209,19 +243,21 @@ def _handle_new_payment_data(context, new_payment):
     if new_payment:
         response = build_payment_data(context, new_payment)
         if isinstance(response, Err):
-            return response
-    else:
-        DOMAIN_EVENTS[context["event"]][0]["data"] = None
-    return None
+            return response, None
+        
+        return None, response.value
+    
+    return None, None
 
-
-def _log_successful_edit_result(results, result, context):
+def _log_successful_edit_result(results, result, context, event):
     if isinstance(results, Ok):
         logger.info(
             " Edit Bank Deposit data OUT: %s",
             json.dumps(result, indent=4, default=str),
         )
-        DOMAIN_EVENTS[context["event"]][1]["data"] = deep_type_to_string(result)
+
+        DOMAIN_EVENTS[context["event"]][0]["event"] = event
+        DOMAIN_EVENTS[context["event"]][0]["data"] = deep_type_to_string(result)
 
 @register_action("billing-collect.bank-deposit.update.in")
 def payment_transfer(data, context):

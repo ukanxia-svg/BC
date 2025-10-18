@@ -69,8 +69,10 @@ from domain.repositories.invoice.invoice_repository import FilteredInvoiceReposi
 from domain.repositories.Contract.filtered_contract_repository import FilteredContractRepository
 from infrastructure.repositories.Cat_Invoices_outer_id.cat_invoice_outer_id import CatInvoicesOuterIdRepository
 from infrastructure.repositories.Contracts.contract_repository import ContractRepository
+from infrastructure.repositories.Invoices.flat_fee_repository import FlatFeeRepository
 from infrastructure.repositories.Invoices.invoice_repository import InvoiceRepository
 from infrastructure.repositories.Electronic_Postmark.electronic_postmark import ElectronicPostmarkRepository
+from infrastructure.repositories.Other_income.other_income_repository import OtherIncomeRepository
 from infrastructure.repositories.Subsidiaries.subsidiary_repository import SubsidiaryRepository
 
 MODEL_MAP = {
@@ -131,4 +133,6 @@ REPOSITORY_MAP = {
     "CatClaveunidadSat": CatClaveUnidadRepository,
     "CatMotivocancelacionSat": CatMotivoCancelacionRepository,
     "CatInvoicingTypes": CatInvoiceTypeRepository,
+    "FlatFee": FlatFeeRepository,
+    "OtherIncome": OtherIncomeRepository
 }

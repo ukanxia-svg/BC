@@ -319,6 +319,17 @@ class FormatStrings(Enum):
     PAYMENT_SUPPLEMENT_DATE_FILTER_SYNTAX = "%Y-%m-%dT%H:%M:%S.%fZ"
     NC_DE_DOC_RELACIONADOS_01 = "0190557a-b5f7-71cb-ad6b-35811c1e6678"
 
+class Events(Enum):
+    """Event IN"""
+
+    """Event OUT"""
+    TRANSFER_NATIONAL_CREATED = "billing-collect.new-transfer-national.created"
+    TRANSFER_LOCAL_CREATED = "billing-collect.new-transfer-local.created"
+    TRANSFER_UPDATED = "billing-collect.transfer.updated"
+    TRANSFER_DELETED = "billing-collect.transfer.deleted"
+    TRANSFER_ASSOCIATE_CUSTOMER = "billing-collect.associate-customer-transfer.updated"
+    TRANSFER_DESASSOCIATE_CUSTOMER = "billing-collect.desassociate-customer-transfer.updated"
+
 @unique
 class Subjects(Enum):
     AFECTACION_DE_INGRESOS = ("019083fa-7f82-760d-bc10-082e16060d6d", "AFECTACION_DE_INGRESOS")
@@ -329,3 +340,4 @@ class Subjects(Enum):
         obj._value_ = id
         obj.descripcion = descripcion
         return obj
+    NC_DE_DOC_RELACIONADOS_01 = "0190557a-b5f7-71cb-ad6b-35811c1e6678"

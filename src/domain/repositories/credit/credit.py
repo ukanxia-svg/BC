@@ -53,7 +53,7 @@ from domain.entities.catalogs.cat_documents_type import GeneralDocument
 
 DATE_FORMAT = "%d/%m/%Y"
 
-class CreditNoteRepository:
+class CreditNoteRepository: 
     def __init__(self, session_manager) -> None:
         self.session_manager = session_manager
 
@@ -113,7 +113,8 @@ class CreditNoteRepository:
                 Company.name.label("company"),
                 Company.short_name.label("short_name_company"),
                 Company.issuing_company_id,
-                CreditNoteFixedData.name.label("cliente_name"),
+                Customers.name.label("customer_name"),
+                CreditNoteFixedData.name.label("company_name"),
                 CreditNoteFixedData.short_name.label("cliente_short_name"),
                 CreditNoteFixedData.formatted_folio.label("folio_NC"),
                 CatMonedaSat.short_name.label("moneda"),
@@ -156,6 +157,10 @@ class CreditNoteRepository:
             .join(Company, CreditNote.company_id == Company.company_id)
             .join(CatMonedaSat, CreditNote.moneda_sat_id == CatMonedaSat.cat_moneda_sat_id)
             .join(CatTaxes, CreditNote.iva_cat_taxes_id == CatTaxes.cat_tax_id)
+            .outerjoin(
+                Customers,
+                func.trim(func.upper(Customers.short_name)) == func.trim(func.upper(CreditNoteFixedData.short_name))
+            )
             .outerjoin(CatTaxesIva, CreditNote.iva_cat_taxes_id == CatTaxesIva.cat_tax_id)
             .outerjoin(CatTaxesIeps, CreditNoteDetail.ieps_cat_taxes_id == CatTaxesIeps.cat_tax_id)
             .outerjoin(CatTaxesWithheldIva, CreditNoteDetail.withheld_iva_cat_taxes_id == CatTaxesWithheldIva.cat_tax_id)
@@ -177,6 +182,7 @@ class CreditNoteRepository:
                 Company.name,
                 Company.short_name,
                 Company.issuing_company_id,
+                Customers.name, 
                 CatMonedaSat.short_name,
                 CatMonedaSat.cat_moneda_sat_id,
                 ElectronicPostmark.tracking_folio,
@@ -254,9 +260,26 @@ class CreditNoteRepository:
             date = datetime.strptime(filter.date_end, DATE_FORMAT).date()
             query = query.where(CreditNote.credit_note_date <= date)
 
+        if filter.customer_ids is not None:
+            customer_ids_list = [c.strip() for c in filter.customer_ids.split(",")]
+            query = query.where(CreditNote.customer_id.in_(customer_ids_list))
+
+        if filter.customer_integration_ids is not None:
+            ids = [c.strip() for c in filter.customer_integration_ids.split(",")]
+            query = query.where(CreditNoteFixedData.customer_integration_id.in_(ids))
+
+        if filter.currency is not None:
+            ids = [c.strip() for c in filter.currency.split(",")]
+            query = query.where(CatMonedaSat.cat_moneda_sat_id.in_(ids))
+
+        if filter.status is not None:
+            ids = [c.strip() for c in filter.status.split(",")]
+            query = query.where(ObjectStatus.object_status_id.in_(ids))
+
         if filter.client_names is not None:
-            names = [n.strip() for n in filter.client_names.split(",")]
-            query = query.where(Customers.name.in_(names))
+            ids = [s.strip() for s in filter.client_names.split(",") if s.strip()]
+            query = query.where(CreditNote.customer_id.in_(ids))
+
 
         if filter.client_short_names is not None:
             names = [n.strip() for n in filter.client_short_names.split(",")]

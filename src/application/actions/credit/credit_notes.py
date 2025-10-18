@@ -50,7 +50,7 @@ from domain.utils.get_zip_code import get_zipcode
 from domain.utils.replace_to_str import replace_none, replace_to_str, replace_to_str_json
 from domain.utils.response_message import OkMessage
 from domain.utils.rounder import round_up, round_up_totals, safe_decimal, to_decimal_with_two_places
-from domain.utils.status_enums import CatInvoiceTypes, DocumentTypes, Facturas, FlatFee, Generico, NotasDeCredito, Subjects, Taxes
+from domain.utils.status_enums import CatInvoiceTypes, DocumentTypes, Facturas, FlatFeeStatus, Generico, NotasDeCredito, Subjects, Taxes
 from infrastructure.repositories.Contracts import contract_repository
 from infrastructure.session_manager import SessionManager
 from application.actions.custom_action import register_action
@@ -305,7 +305,7 @@ def _process_credit_note_invoices(invoices, session_manager, email, subsidiary_i
     def _handle_flat_fee(flat_fee_invoice_relation, flat_fee_data):
         if flat_fee_invoice_relation and flat_fee_data:
             flat_fee_invoice_relation.object_status_id = Generico.INACTIVO.value
-            flat_fee_data.object_status_id = FlatFee.ACTIVO.value
+            flat_fee_data.object_status_id = FlatFeeStatus.ACTIVO.value
             session_manager.session.add(flat_fee_invoice_relation)
             session_manager.session.add(flat_fee_data)
 
