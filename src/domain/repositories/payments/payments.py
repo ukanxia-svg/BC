@@ -739,17 +739,12 @@ class PaymentRepository:
             query = query.where(
                 func.date(Payment.payment_date).between(date_init, date_end)
             )
-        '''Se usa folio_invoice_init para reference_bankfeed'''
+        
         if filters.folio_invoice_init:
             query = query.filter(
                 cast(Payment.reference_bankfeed, String)
                 .like(f'%{filters.folio_invoice_init}%')
             )
-        # if filters.amount_end:
-        #     initial = filters.amount_init if filters.amount_init else 0
-        #     query = query.where(
-        #         Payment.total_amount.between(initial, filters.amount_end)
-        #     )
 
         subquery = query.subquery()
 

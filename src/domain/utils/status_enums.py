@@ -105,10 +105,6 @@ class PagosCopan(Enum):
         "0190602d-88a2-7c03-b81f-3cd79c6b84e2",
         "UNA_SOLA_EXHIBICION",
     )
-    UNA_SOLA_EXHIBICION = (
-        "0190602d-88a2-7c03-b81f-3cd79c6b84e2",
-        "UNA_SOLA_EXHIBICION",
-    )
 
     def __new__(cls, id, descripcion):
         obj = object.__new__(cls)
@@ -178,16 +174,11 @@ class DocumentTypes(Enum):
     CARGO_DIVERSO = "019051c3-b390-7fef-a84c-78e713820deb"
     COMPLEMENTO_IVA = "019051c3-b390-787b-a954-d7f8f3cec33f"
     N_CREDITO_SOCIO = "019051c3-b390-7a2d-a73c-088417e62314"
-    DOC_CANCEL = "019051c3-b390-79b9-87b8-ef32955ef5e8"
-    CARGO_DIVERSO = "019051c3-b390-7fef-a84c-78e713820deb"
-    COMPLEMENTO_IVA = "019051c3-b390-787b-a954-d7f8f3cec33f"
-    N_CREDITO_SOCIO = "019051c3-b390-7a2d-a73c-088417e62314"
 
     def __new__(cls, id):
         obj = object.__new__(cls)
         obj._value_ = id
         return obj
-
 
 @unique
 class FlatFeeStatus(Enum):
@@ -199,7 +190,6 @@ class FlatFeeStatus(Enum):
         obj._value_ = id
         return obj
 
-
 class NotAir(Enum):
     ACTIVO = "f01c61a4-bff8-404a-b430-e49243204bda"
     PRODUCCION = "01903675-6604-75a2-83fa-4144aa9081d8"
@@ -210,7 +200,6 @@ class NotAir(Enum):
         obj = object.__new__(cls)
         obj._value_ = id
         return obj
-
 
 @unique
 class PromissoryNote(Enum):
@@ -226,7 +215,6 @@ class PromissoryNote(Enum):
         obj.descripcion = descripcion
         return obj
 
-
 @unique
 class StatusClient(Enum):
     ACTIVO = ("01905186-4fed-7080-aeee-9c71a939f69a", "ACTIVO")
@@ -239,7 +227,6 @@ class StatusClient(Enum):
         obj._value_ = id
         obj.descripcion = descripcion
         return obj
-
 
 class StatusCustomerNames(Enum):
     ACTIVO = ("01905186-a60a-7293-9a3c-0b5c22cb80df", "ACTIVO")
@@ -255,7 +242,6 @@ class StatusCustomerNames(Enum):
         obj.descripcion = descripcion
         return obj
 
-
 class CustomerAddressStatus(Enum):
     ACTIVO = ("01905186-4fef-7c1d-a5e5-d1038ed30fa5", "ACTIVO")
     AUTORIZADO = ("01905186-a604-796f-b0d4-6cd0f1948b8a", "AUTORIZADO")
@@ -269,8 +255,6 @@ class CustomerAddressStatus(Enum):
         obj._value_ = id
         obj.descripcion = descripcion
         return obj
-
-
 
 @unique
 class Taxes(Enum):
@@ -286,9 +270,6 @@ class Taxes(Enum):
         obj.descripcion = descripcion
         return obj
 
-
-
-
 @unique
 class FormaPago(Enum):
     def __new__(cls, id, descripcion):
@@ -300,12 +281,7 @@ class FormaPago(Enum):
 
     POR_DEFINIR = ("01905bd5-9693-7816-a1e3-21afa99842f8", "POR DEFINIR")
 
-
 rfc_public = ("XAXX010101000", "XEXX010101000")
-
-
-rfc_public = ("XAXX010101000", "XEXX010101000")
-
 
 @unique
 class StatusContracts(Enum):
@@ -316,9 +292,6 @@ class StatusContracts(Enum):
         obj._value_ = id
         obj.descripcion = descripcion
         return obj
-
-
-
 
 @unique
 class Usocfdi(Enum):
@@ -333,7 +306,6 @@ class Usocfdi(Enum):
         obj.descripcion = descripcion
         return obj
 
-
 @unique
 class receivableReserva(Enum):
     INCOBRABLE_RESERVA = ("24d17603-5c4e-7de5-7063-951b400a0688", "INCOBRABLE_RESERVA")
@@ -355,31 +327,6 @@ class debtBackReserva(Enum):
         "01905be0-bdf1-76f1-87dc-07ff4d8ab268",
         "SIN_EFECTOS_FISCALES",
     )
-
-    def __new__(cls, id, descripcion):
-        obj = object.__new__(cls)
-        obj._value_ = id
-        obj.descripcion = descripcion
-        return obj
-
-
-@unique
-class receivableReserva(Enum):
-    INCOBRABLE_RESERVA = ("24d17603-5c4e-7de5-7063-951b400a0688", "INCOBRABLE_RESERVA")
-    JURIDICO_RESERVA = ("24d17603-5c4c-7de5-7063-951b400a0688", "JURIDICO_RESERVA")
-    AUDITORIA_RESERVA = ("24d17603-5c4a-7de5-7063-951b400a0688", "AUDITORIA_RESERVA")
-    PCJ_RESERVA = ("24d17603-5c4b-7de5-7063-951b400a0688", "PCJ_RESERVA")
-
-    def __new__(cls, id, descripcion):
-        obj = object.__new__(cls)
-        obj._value_ = id
-        obj.descripcion = descripcion
-        return obj
-    
-@unique
-class debtBackReserva(Enum):
-    COBRABLE = ("24d17603-5c45-7de5-7063-951b400a0688", "COBRABLE")
-    AUDITORIA_LITIGIO = ("24d17603-5c47-7de5-7063-951b400a0688", "AUDITORIA_LITIGIO")
 
     def __new__(cls, id, descripcion):
         obj = object.__new__(cls)
