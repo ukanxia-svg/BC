@@ -65,6 +65,10 @@ DOMAIN_EVENTS = {
         {"event": "billing-collect.invoice.created.out", "data": ""},
         {"event": "billing-collect.invoice.created", "data": ""}
     ],
+    "accounting.bankfeed-payment.created.out":[
+        {"event": "billing-collect.partial-payment.created.out", "data": []}
+    ],
+    "billing-collect.notification-identified-payments.create.in":[],
     "billing-collect.receivable.status.update.in": [
         {"event": "billing-collect.credit-note.created.out", "data": ""},
         "billing-collect.credit-note.created",

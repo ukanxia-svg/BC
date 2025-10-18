@@ -96,6 +96,9 @@ class Invoices(ModelBase, table=True):
     )
     serial_number: str = Field(default=None)
     identificacion_trib: str = Field(default=None)
+    amount_transferred: str|None = Field(default=None)
+    retained_fee: str|None = Field(default=None)
+	
     link_invoices_detail: list["InvoiceDetails"] = Relationship(
         back_populates="invoice_data_detail"
     )

@@ -67,6 +67,17 @@ class CreditNoteRepository:
         creditNote.object_status_id = NotasDeCredito.PENDIENTE_DE_RELACIONAR.value
         self.session_manager.session.add(creditNote)
     
+    def get_credit_note_status(self, credit_note_id):
+        query = select(CreditNote.object_status_id).where(
+            CreditNote.credit_note_id == credit_note_id
+        )
+        results = self.session_manager.session.exec(query).first()
+        
+        if results is None:
+            return None
+        else:
+            return results
+    
 
     def credit_note_search(self, filter: FilterCreditNotes, page: int, page_size: int):
         CatTaxesIva = aliased(CatTaxes, name="cat_taxes_iva")
@@ -559,36 +570,44 @@ class CreditNoteRepository:
                 credit_instance.object_status_id = (NotasDeCredito.CANCELADO.value if operation_type == "BAJA" 
                                                     else NotasDeCredito.RELACIONADA.value)
                 credit_instance.updated_at = pendulum.now(TZ).start_of('day')
+                
                 if operation_type == "BAJA":
                     credit_instance.date_cancel = pendulum.parse(date_cancel)
                 
-                invoice_query = select(CreditNoteInvoice).where(
-                    CreditNoteInvoice.credit_note_id == credit_instance.credit_note_id
-                )
-                result = self.session_manager.session.execute(invoice_query)
+                invoice_query = QueryBuilder(table)
+                invoice_query.add_select_columns(CreditNoteInvoice.credit_note_id, CreditNoteInvoice)
 
-                credit_note_invoice = result.scalars().first()
+                invoice_query.add_condition_if_present(CreditNoteInvoice.credit_note_id, cfdi_id)
+                query_invoices = invoice_query.build()
+                credit_note_invoices = self.session_manager.session.execute(query_invoices).mappings().all()
                 
-                if credit_note_invoice:
-                    invoice_id = credit_note_invoice.invoice_id
-                    selected_invoice = self.session_manager.session.get(Invoices, invoice_id)
-                    from domain.repositories.invoice.invoice_repository import InvoiceBalanceRepository
+                if operation_type == "BAJA":
+                    for credit_note_invoice in credit_note_invoices:
+                        if credit_note_invoice:
+                            credit_note_invoice_instance = credit_note_invoice["CreditNoteInvoice"]
+                            invoice_id = credit_note_invoice_instance.invoice_id
+                            selected_invoice = self.session_manager.session.get(Invoices, invoice_id)
+                            from domain.repositories.invoice.invoice_repository import InvoiceBalanceRepository
 
-                    if selected_invoice:
-                        invoice_balance = InvoiceBalanceRepository(
-                            self.session_manager.session
-                        ).calc_invoice_balance(invoice_id)
+                            if selected_invoice:
+                                invoice_balance = InvoiceBalanceRepository(
+                                    self.session_manager.session
+                                ).calc_invoice_balance(invoice_id)
 
-                        if invoice_balance is not None:
-                            balance, total = invoice_balance
-                            balance = to_decimal_with_two_places(balance) if balance is not None else Decimal("0.00")
-                            total = to_decimal_with_two_places(total)
-                            total_invoice = to_decimal_with_two_places(selected_invoice.total)
-                            
-                            
-                            if total == total_invoice or balance == total_invoice:
-                                selected_invoice.object_status_id = Facturas.PENDIENTE_DE_PAGO.value
-                                self.session_manager.session.add(selected_invoice)  
+                                if invoice_balance is None:
+                                    continue
+                                balance, total = invoice_balance
+                                balance = to_decimal_with_two_places(balance) if balance is not None else Decimal("0.00")
+                                total = to_decimal_with_two_places(total)
+                                total_invoice = to_decimal_with_two_places(selected_invoice.total)
+                                subtotal_invoice = to_decimal_with_two_places(selected_invoice.subtotal)
+                                
+                                if balance <= 0:
+                                    selected_invoice.object_status_id = Facturas.PAGADA.value
+                                elif balance == subtotal_invoice or total == total_invoice:
+                                    selected_invoice.object_status_id = Facturas.PENDIENTE_DE_PAGO.value
+                                elif balance < subtotal_invoice:
+                                    selected_invoice.object_status_id = Facturas.PAGADA_PARCIALMENTE.value
 
         query = query_builder.build()
 

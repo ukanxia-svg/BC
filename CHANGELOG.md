@@ -1,3 +1,300 @@
+## 0.153.14 (2025-04-08)
+
+### Fix
+
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se corrige un cambio para la parte de mostrar monto relacionado y fecha relacionada
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Secorige cambio de duplicidad en notificaciones
+
+## 0.153.13 (2025-04-08)
+
+### Fix
+
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se agrega cambio para que la informacion de notificaciones se vea bien
+
+## 0.153.12 (2025-04-08)
+
+### Fix
+
+- **base**: Se calcula la base del iva cuando hay IEPS
+
+## 0.153.11 (2025-04-08)
+
+### Fix
+
+- se corrige calculo de iva, se le agrega el ieps
+
+## 0.153.10 (2025-04-07)
+
+### Fix
+
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se agrega el cambio de moneda para pasar el short_name
+
+## 0.153.9 (2025-04-07)
+
+### Fix
+
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se corrigen algunos datos que no se muestran correctamente en la informacion de envio de notificacion
+
+## 0.153.8 (2025-04-07)
+
+### Refactor
+
+- **impuestos**: Se refactorizan los calculos para mejorar el resultado de los impuestos
+
+## 0.153.7 (2025-04-05)
+
+### Fix
+
+- **ieps-y-errores**: se modifican los calculos con IEPS y se mejoran los errores
+
+## 0.153.6 (2025-04-04)
+
+### Fix
+
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se agrega cambio para actualizar la propuesta de 1/N
+
+## 0.153.5 (2025-04-04)
+
+### Fix
+
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se agrego la parte de payment_id en la propuesta de 1/N
+
+## 0.153.4 (2025-04-04)
+
+### Fix
+
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se adapta la notificacion para el caso 1/1 y 1/n en aplicacion de pagos para envio de correo
+
+## 0.153.3 (2025-04-03)
+
+### Fix
+
+- **ieps**: importe de body se cambia para que de bien los decimales con IEPS
+
+## 0.153.2 (2025-04-03)
+
+### Fix
+
+- se corrige bug addenda al enviar none como strig
+
+## 0.153.1 (2025-04-02)
+
+### Fix
+
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se corrige problema con la sesion en la carga del excel
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se corrige problema de duplicidad en informacion del envio de correo
+
+## 0.153.0 (2025-04-02)
+
+### Feat
+
+- Desaplicar pagare a facturas seleccionadas
+
+### Fix
+
+- correccion de merge desde dev
+- actualizacion de ds-protobus v 4.41.0
+- se agregan datos de paginacion a filter de pagares
+
+## 0.152.17 (2025-04-02)
+
+### Fix
+
+- Actualización de la imagen de python a 3.13. Se actualizan las versiones en requirements.txt
+
+## 0.152.16 (2025-04-02)
+
+### Fix
+
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se agrewga columna de cliente en la informacion de envio por correo
+
+## 0.152.15 (2025-04-02)
+
+### Fix
+
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se agrega el dominio de evento para el envio de las notificaciones
+
+## 0.152.14 (2025-04-01)
+
+### Fix
+
+- **CU-86dwb3pee_INV-PNotes-Integration_SAMP**: Se corrige la función de actualización de Pagare
+
+## 0.152.13 (2025-04-01)
+
+### Fix
+
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se agrega cambio para corregir el error de envio por correo en la notificacion
+
+## 0.152.12 (2025-04-01)
+
+### Fix
+
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se corrige configuracion para el portal de pagos
+
+## 0.152.11 (2025-03-31)
+
+### Fix
+
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se agrega validacion para no repetir payment_id en identified_payments
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se agrega validacion para agregar el payment_id en la informacion del excel
+
+## 0.152.10 (2025-03-26)
+
+### Fix
+
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se agrega la nueva validacion con el nuevo caso de uso para el payment_id
+
+## 0.152.9 (2025-03-26)
+
+### Fix
+
+- **CU-86dwb3pee_INV-PNotes-Integration_SAMP**: Filtros y ordenamientos consultas pagare
+
+## 0.152.8 (2025-03-25)
+
+### Fix
+
+- agregar campos para impuesto retenido local
+
+## 0.152.7 (2025-03-25)
+
+### Fix
+
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se corrige problema con el Create_by y update_by en la insercion del excel
+
+## 0.152.6 (2025-03-25)
+
+### Fix
+
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se corrige un fallo en la parte de la insercion del excel
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se corrige parte del back para la insersion del excel
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se agrega un ligero cambio en el envio de noitificaciones
+
+## 0.152.5 (2025-03-24)
+
+### Fix
+
+- se agregan los impuestos retenidos en el detalle y listado de facturas
+
+## 0.152.4 (2025-03-22)
+
+### Fix
+
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se corrige fallo en el evento de notificaciones de portal de pagos
+
+## 0.152.3 (2025-03-21)
+
+### Refactor
+
+- **protobus**: se cambia la versión de ds-protobus
+
+## 0.152.2 (2025-03-20)
+
+### Refactor
+
+- **estatus**: Se cambia la logica para obtener el object_status_id de la nota o factura al timbrar o cancelar
+
+## 0.152.1 (2025-03-20)
+
+### Fix
+
+- se agregan calculos en el json de salida a multipac
+
+## 0.152.0 (2025-03-20)
+
+### Feat
+
+- **object_status_id**: Se agrega el object_status_id de las notas o facturas en el json de salida
+
+## 0.151.1 (2025-03-19)
+
+### Fix
+
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se corrige una llamada a subsidiaries y se coloca un alias en el import
+
+## 0.151.0 (2025-03-19)
+
+### Feat
+
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se agrega la nueva version de ds-protobus
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se agrega nueva funcion para consultar un nuevo catalogo
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se agrega la nueva parte para la propuesta de asociacion de pago a la factura
+
+### Fix
+
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se resuelve conflicto con dev
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se agrega condicion para la propuesta se aplique de la factura mas antigua a la mas reciente
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se agrega un cambio para poder filtrar de manera correcta
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se corrige error en la parte de la propuesta de 1 a n
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se corrigen errores en la parte de la propuesta de 1 a N
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se agregan algunos datos daltantes en el formato de 1/N
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se corrige formato en la prupuesta de 1 pago n facturas
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se agrega el cambio pára regresar el saldo del pago y la fatura
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se corrige el envio de cantidades de filas apra que se pueda mandar la misma cantidad que se recibe
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se agrega cambio para el valor maximo y valor minimo que se va a usar en portal de pagos
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se corrige el evento para la nueva propuesta de la nueva ventana de portal de pagos
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se resuelven conflictos con el merge
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se subem cambios de dev
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se corrige el evento para que la informacion viaje correctamente en la notificacion
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se corrige el formato de respuesta para mostrar la informacion de pagos y faccturas
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se sube el cambio para la propuesta de portal de pagos
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se corrige la validacion para cargar el archivo de excel
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se resuelve conflicto con el merge de dev
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se agrega proceso de asociar cliente en el evento de accounting para la entrada de pagos SAP
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se agrega validacion de iva para la propuesta de aplicacion pago a la factura
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se quita un campo que no es requerido
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se suben cambios para la propuesta de aplicacion pago a factura
+- **IdentifiedPayments.created_at->=-one_week_ago**: Se agrega el filtrado de busqueda dee hace una semana en identified_payments
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se agregan cambio para los nuevos pagos de sap contra los pagos que se cargan del excel
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se resuelve conflicto con dev
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se resuelven conflictos del merge con dev
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se agrega la relacion del pago con el cliente
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se corrige merge de dev
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se agrega cambio de la validacion de los pagos nuevos contra los pagos de SAP de base
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se agrega la validacion para los clientes cuando se inserta el archiv de excel
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se agrega el evento pára insertar informacion de un documento de excel a la base
+
+## 0.150.9 (2025-03-19)
+
+### Fix
+
+- se actualiza protobus
+- se agregan campos de impuestos retenidos y se calculan a nivel de detalle
+
+## 0.150.8 (2025-03-14)
+
+### Fix
+
+- se valida tipo de cambio
+
+## 0.150.7 (2025-03-14)
+
+### Fix
+
+- se valida tipo de cambio
+
+## 0.150.6 (2025-03-14)
+
+### Refactor
+
+- **saldo**: Se refactoriza el codigo del cambio de status de la factura para que contemple cuando mas de una factura se relacionan con Notas de crédito
+
+## 0.150.5 (2025-03-12)
+
+### Fix
+
+- **espacio**: se quita espacio
+- **subtotal**: se cambia el nombre de la variable a subtotal_invoice
+- **subtotal**: se cambia el total de la factura a subtotal para comparar con saldo
+
+## 0.150.4 (2025-03-12)
+
+### Fix
+
+- **espacio**: se quita espacio de más
+- **estatus-factura**: solo se cambia el status de la factura cuando es baja el operation_type
+
 ## 0.150.3 (2025-03-12)
 
 ### Fix

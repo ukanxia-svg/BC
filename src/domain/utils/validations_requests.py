@@ -7,6 +7,7 @@ from domain.utils.constants import (
     REQUIRED_PAYMENT_FIELDS,
     FILTERS_PAYMENT_INVOICE,
     SIZES_PER_PAGE,
+    RangeTolerance,
     DecimalsLimits,
 )
 from domain.utils.requests import RequestRPaymentInvoice
@@ -191,6 +192,11 @@ def parse_request_create_payment_invoice(request: dict) -> RequestRPaymentInvoic
         **{"exist_exchange_rate": exist_exchange_rate, **request}
     )
 
+def is_within_amount_range(payment_amount, invoice_amount, min_tolerance, max_tolerance):
+    if payment_amount is None or invoice_amount is None:
+        return False
+    difference = abs(payment_amount - invoice_amount)
+    return min_tolerance <= difference <= max_tolerance
 
 def check_allowed_decimals_with_exchange_rate(sum_payments: Decimal, sum_invoices: Decimal):
 

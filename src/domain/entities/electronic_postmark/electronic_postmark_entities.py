@@ -20,3 +20,4 @@ class ElectronicDocumentPostmarked(BaseModel):
     serie: str | None= Field(None, alias='serie')
     document_type: str = Field(None, alias='document_type')
     formatted_folio: str | None = Field(None, alias='formatted_folio')
+    object_status_id: str = Field(None, alias='object_status_id')

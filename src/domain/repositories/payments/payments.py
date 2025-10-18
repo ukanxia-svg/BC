@@ -1,7 +1,10 @@
 # from fastapi import Query
 from decimal import Decimal
 from math import ceil
+from sqlmodel import alias
+from sqlalchemy.orm import aliased
 from typing import List
+from venv import logger
 from result import Ok, Err
 import uuid
 from sqlmodel import extract, or_, select, func, text, asc, desc, and_, String
@@ -25,16 +28,20 @@ from domain.entities.integration.payment_receipt import PaymentReceipt
 from domain.entities.invoice.contract_invoice import ContractInvoice
 from domain.entities.invoice.electronic_postmark import ElectronicPostmark
 from domain.entities.invoice.invoice_fix_data import InvoiceFixData
+from domain.entities.payments.payment_identified import IdentifiedPayments
 from domain.entities.payments.payments import Payment
 from domain.entities.invoice.invoices import Invoices as Invoice
 from domain.entities.companies.company import Company
-from domain.entities.companies.subsidiary import Subsidiaries
+from domain.entities.promissory_note.invoice_promissory_note import InvoicePromissoryNote
+from domain.entities.promissory_note.promissory_notes import PromissoryNote
+from domain.entities.promissory_note.promissory_notes_types import PromissoryNoteType
+from domain.utils.constants import Subsidiaries as SubsidiariesConstants
 from domain.entities.models import PaymentInvoice
 from domain.entities.payments.bank_deposit import BankDeposit
 from domain.entities.catalogs.cat_banking_institutions import CatBankingInstitution
 from domain.entities.payments.payment_bank_deposit import PaymentBankDeposit
 from domain.entities.catalogs.cat_concept_payment import ConceptPayment
-from datetime import datetime
+from datetime import datetime, time, timedelta
 from sqlalchemy import MetaData, Table, alias, cast, literal
 from domain.entities.filter import FilterPaymentInvoice, FilterBilling
 from domain.utils.data_sanitization_utils import formattedStartEndDate
@@ -44,7 +51,7 @@ import logging
 from domain.utils.constants import MAX_ROWS, TZ, WITHOUT_FOLIO, WITHOUT_CONTRACT, SOCIETY_DEFAULT
 from sqlalchemy import Boolean, update
 from domain.utils.responses import PaginationTest
-from domain.utils.status_enums import Facturas, Generico, Pagos
+from domain.utils.status_enums import Facturas, Generico, Pagos, PagosCopan
 from domain.utils.response_message import ErrorMessage
 from uuid_extensions import uuid7
 
@@ -2332,3 +2339,477 @@ class RelationshipPaymentInvoiceRepository:
             invoice.balance 
             + payment_invoice.amount_total, 2)
         return Decimal(balance)
+        
+class IdentifiedPaymentsRepository:
+    def __init__(self, session) -> None:
+        self.session = session
+        self.logger = logging.getLogger(__name__)
+        
+    def add_identified_payment(self, identified_payments_data):
+
+        identified_payments_list = identified_payments_data.get("identified_payments") or identified_payments_data.get("idenfied_payments", [])
+
+        for payment_data in identified_payments_list:
+            processed_data = {
+            "identified_payment_id": payment_data.get("identified_payment_id", ""),
+            "week": int(payment_data.get("week", 0)),
+            "payment_date": payment_data.get("payment_date", ""),
+            "customer_short_name": payment_data.get("customer_short_name", ""),
+            "customer_name": payment_data.get("customer_name", ""),
+            "exchange_rate": float(payment_data.get("exchange_rate", "0.00")), 
+            "payment_amount": float(payment_data.get("payment_amount", "0").replace(",", "")),
+            "payment_amount_mxn": float(payment_data.get("payment_amount_mxn", "0").replace(",", "")), 
+            "bussines_area": payment_data.get("bussines_area", ""),
+            "banking_institution": payment_data.get("banking_institution", ""),
+            "bank_account": payment_data.get("bank_account", ""),
+            "reference": payment_data.get("reference", ""),
+            "company_name": payment_data.get("company_name", ""),
+            "business_area_id": int(payment_data.get("business_area_id", 0)),
+            "target_account": payment_data.get("target_account", ""),
+            "wsi_folio": payment_data.get("wsi_folio", ""),
+            "payment_method": payment_data.get("payment_method", ""),
+            "tax_percentage": float(payment_data.get("tax_percentage", "0.00")),
+            "created_by": payment_data.get("created_by"),
+            "updated_by": payment_data.get("updated_by"),
+            "payment_id": payment_data.get("payment_id"),
+        }
+
+            identified_payment = IdentifiedPayments(**processed_data)
+            self.session.add(identified_payment)
+            
+    def exist_identified_payment_in_payment_sap(self, identified_payments_list):
+        sap_payments_query = select(Payment).where(Payment.created_by == 'SAP')
+        sap_payments = self.session.execute(sap_payments_query).scalars().all()
+
+        if not sap_payments:
+            return []
+
+        matched = []
+
+        for identified_payment in identified_payments_list:
+            bank_account = (identified_payment.get("bank_account") or "").strip()
+            reference_value = (identified_payment.get("reference") or "").strip().lower()
+            payment_date_str = (identified_payment.get("payment_date") or "").strip()
+
+            try:
+                payment_date = datetime.strptime(payment_date_str, "%Y-%m-%d").date() if payment_date_str else None
+            except ValueError:
+                continue
+
+            amount_value = identified_payment.get("payment_amount")
+            amount_value = float(amount_value.replace(",", "")) if amount_value else 0
+
+            for sap in sap_payments:
+                sap_reference = (sap.description or "").strip().lower()
+                sap_account_clean = (sap.bank_account or "").strip().lstrip("0")
+                incoming_account_clean = bank_account.lstrip("0")
+
+                if (
+                    sap_account_clean == incoming_account_clean and
+                    sap_reference == reference_value and
+                    sap.payment_date == payment_date and
+                    float(sap.total_amount) == amount_value
+                ):
+                    matched.append({
+                        **identified_payment,
+                        "payment_id": str(sap.payment_id)
+                    })
+                    break
+
+        return matched
+
+    def create_relationship_payment_with_customer(self, identified_payments_list):
+        if not identified_payments_list:
+            return
+
+        payment_ids = [p.get("payment_id") for p in identified_payments_list if p.get("payment_id")]
+        if not payment_ids:
+            return
+
+        with self.session.no_autoflush:
+            payments_query = select(Payment).where(Payment.payment_id.in_(payment_ids))
+            sap_payments = self.session.execute(payments_query).scalars().all()
+            sap_payments_map = {str(p.payment_id): p for p in sap_payments}
+
+            if not sap_payments_map:
+                return
+
+            customer_names = {p["customer_short_name"] for p in identified_payments_list}
+            customers_query = select(Customers.customer_id, Customers.short_name).where(Customers.short_name.in_(customer_names))
+            customer_rows = self.session.execute(customers_query).all()
+            customers_map = {short_name: customer_id for customer_id, short_name in customer_rows}
+
+            tax_percentages = {
+                float(p["tax_percentage"])
+                for p in identified_payments_list
+                if p.get("tax_percentage")
+            }
+
+            taxes_query = select(CatTaxes.cat_tax_id, CatTaxes.tax_percentage).where(CatTaxes.tax_percentage.in_(tax_percentages))
+            tax_rows = self.session.execute(taxes_query).all()
+            taxes_map = {float(tax_percentage): cat_tax_id for cat_tax_id, tax_percentage in tax_rows}
+
+            for identified_payment in identified_payments_list:
+                payment_id = identified_payment.get("payment_id")
+                customer_short_name = identified_payment.get("customer_short_name", "").strip()
+                tax_percentage_str = identified_payment.get("tax_percentage", "0").strip()
+                amount_str = identified_payment.get("payment_amount", "0").replace(",", "").strip()
+
+                try:
+                    payment_amount = float(amount_str)
+                    tax_percentage = float(tax_percentage_str)
+                except ValueError:
+                    continue  
+
+                customer_id = customers_map.get(customer_short_name)
+                cat_tax_id = taxes_map.get(tax_percentage)
+                payment = sap_payments_map.get(payment_id)
+
+                if customer_id and payment:
+                    tax_amount = round(payment_amount * (tax_percentage / 100), 2)
+                    subtotal_amount = round(payment_amount - tax_amount, 2)
+
+                    payment.customer_id = customer_id
+                    payment.tax_amount = tax_amount
+                    payment.subtotal_amount = subtotal_amount
+                    if cat_tax_id:
+                        payment.cat_tax_id = cat_tax_id
+
+                    self.session.add(payment)
+                    
+    def exist_payment_in_identified_payments(self, session, payment):
+        payment_amount = str(Decimal(payment.total_amount)) if payment.total_amount else ""
+
+        if isinstance(payment.payment_date, str):
+            try:
+                payment_date = datetime.strptime(payment.payment_date, "%Y-%m-%d %H:%M:%S").date()
+            except ValueError:
+                try:
+                    payment_date = datetime.strptime(payment.payment_date, "%Y-%m-%d").date()
+                except ValueError:
+                    logger.error(f"Formato de fecha inválido: {payment.payment_date}")
+                    return []
+        elif isinstance(payment.payment_date, datetime):
+            payment_date = payment.payment_date.date()
+        else:
+            payment_date = payment.payment_date
+
+        reference = payment.description.strip() if payment.description else ""
+        bank_account = payment.bank_account.strip() if payment.bank_account else ""
+
+        query = select(IdentifiedPayments).where(
+            and_(
+                IdentifiedPayments.payment_amount == payment_amount,
+                func.date(IdentifiedPayments.payment_date) == payment_date,
+                IdentifiedPayments.reference == reference,
+                IdentifiedPayments.bank_account == bank_account
+            )
+        )
+
+        result = session.execute(query).scalars().all()
+
+        return result
+
+    def get_proposal_by_customer_invoice_payment(self, filters):
+        PAYMENT_STATUSES = [
+            PagosCopan.CREADO.value,
+            PagosCopan.SIN_APLICAR.value,
+        ]
+        INVOICE_STATUS = Facturas.PENDIENTE_DE_PAGO.value
+        SUBSIDIARY_NACIONAL = SubsidiariesConstants.NACIONAL.value
+
+        customers_ids = filters.customers_ids or []
+        company_ids = filters.company_ids or []
+        fecha_inicial = filters.date_init
+        fecha_final = filters.date_end
+
+        today = datetime.today().date()
+        fecha_inicial = datetime.strptime(fecha_inicial, "%Y-%m-%d").date() if fecha_inicial else None
+        fecha_final = datetime.strptime(fecha_final, "%Y-%m-%d").date() if fecha_final else None
+
+        if fecha_inicial and fecha_final and fecha_final < fecha_inicial:
+            return {
+                "error": "El rango de fechas es inválido: la fecha final no puede ser menor que la fecha inicial."
+            }
+
+        CatMonedaSatInvoice = aliased(CatMonedaSat)
+
+        subquery = (
+            select(CatMonedaSatInvoice.name)
+            .where(CatMonedaSatInvoice.cat_moneda_sat_id == Invoice.cat_moneda_sat_id)
+            .limit(1)
+            .correlate(Invoice)
+        )
+
+        proposal_query = (
+            select(
+                Payment.payment_id,
+                Payment.payment_date,
+                Payment.reference_bankfeed,
+                Payment.financial_expense,
+                Payment.customer_id,
+                Payment.balance.label("payment_balance"),
+                Customers.short_name.label("customer_short_name"),
+                Customers.name.label("customer_name"),
+                Payment.company_id,
+                Company.name.label("company_name"),
+                Payment.total_amount.label("payment_amount"),
+                Payment.cat_tax_id.label("payment_tax_id"),
+                CatFormaPagoSat.short_name.label("forma_pago"),
+                CatMonedaSat.name.label("moneda"),
+                CatBankingInstitution.name.label("banking_institution"),
+                Invoice.invoice_id,
+                func.coalesce(InvoiceFixData.formatted_folio, None).label("folio"),
+                Invoice.date_invoice,
+                Invoice.total.label("invoice_amount"),
+                Invoice.subtotal.label("invoice_subtotal"),
+                Invoice.iva_cat_taxes_id.label("invoice_tax_id"),
+                Invoice.iva_amount.label("iva_amount"),
+                Invoice.balance.label("invoice_balance"),
+                Contract.contract_id,
+                Contract.short_name.label("contract_short_name"),
+                func.coalesce(subquery.as_scalar(), "N/A").label("moneda_invoice"),
+            )
+            .join(Company, Payment.company_id == Company.company_id, isouter=True) 
+            .join(CatFormaPagoSat, Payment.cat_formapago_sat_id == CatFormaPagoSat.cat_formapago_sat_id, isouter=True)
+            .join(CatMonedaSat, Payment.cat_moneda_sat_id == CatMonedaSat.cat_moneda_sat_id, isouter=True)
+            .join(Customers, Payment.customer_id == Customers.customer_id, isouter=True)
+            .join(CatBankingInstitution, Payment.cat_banking_institution_id == CatBankingInstitution.cat_banking_institution_id, isouter=True)
+            .join(Invoice, and_(Payment.customer_id == Invoice.customer_id, Payment.company_id == Invoice.company_id))
+            .join(ContractInvoice, ContractInvoice.invoice_id == Invoice.invoice_id, isouter=True)
+            .join(Contract, Contract.contract_id == ContractInvoice.contract_id, isouter=True)
+            .join(InvoiceFixData, Invoice.invoice_id == InvoiceFixData.invoice_id, isouter=True)
+            .where(Payment.object_status_id.in_(PAYMENT_STATUSES))
+            .where(Payment.subsidiary_id == SUBSIDIARY_NACIONAL)
+            .where(Invoice.subsidiary_id == SUBSIDIARY_NACIONAL)
+            .where(Invoice.object_status_id == INVOICE_STATUS)
+        )
+
+        if fecha_inicial and fecha_final:
+            proposal_query = proposal_query.where(Payment.payment_date.between(fecha_inicial, fecha_final))
+        elif fecha_inicial:
+            proposal_query = proposal_query.where(Payment.payment_date.between(fecha_inicial, today))
+        elif fecha_final:
+            proposal_query = proposal_query.where(Payment.payment_date.between(datetime(2000, 1, 1).date(), fecha_final))
+
+        if customers_ids:
+            proposal_query = proposal_query.where(Payment.customer_id.in_(customers_ids))
+        if company_ids:
+            proposal_query = proposal_query.where(Payment.company_id.in_(company_ids))
+        if filters.payment_id:
+            proposal_query = proposal_query.where(Payment.payment_id == filters.payment_id)
+
+        proposal_query = proposal_query.order_by(Invoice.date_invoice.asc())
+
+        return self.session.execute(proposal_query).fetchall()
+    
+    def get_complete_payment_invoice_mapping(self, payments_ids, invoices_folios):
+        query_payments = select(
+            Payment.payment_id,
+            Payment.customer_id,
+            Payment.reference_bankfeed,
+            Payment.payment_date,
+            Payment.subtotal_amount,
+            Payment.total_amount,
+            Payment.cat_moneda_sat_id
+        ).where(
+            Payment.payment_id.in_(payments_ids)
+        )
+        payments = self.session.execute(query_payments).fetchall()
+
+        query_invoices = select(
+            InvoiceFixData.formatted_folio,
+            InvoiceFixData.invoice_id,
+            Invoice.customer_id,
+            Invoice.date_invoice,
+            Invoice.subtotal,
+            Invoice.total,
+            Invoice.cat_moneda_sat_id
+        ).join(
+            Invoice, Invoice.invoice_id == InvoiceFixData.invoice_id
+        ).where(
+            InvoiceFixData.formatted_folio.in_(invoices_folios)
+        )
+        invoices = self.session.execute(query_invoices).fetchall()
+
+        payment_customer_id = set(p.customer_id for p in payments)
+        invoice_customer_id = set(i.customer_id for i in invoices)
+
+        common_customers = payment_customer_id.intersection(invoice_customer_id)
+        if len(common_customers) != 1:
+            raise ValueError("Los payments e invoices no comparten el mismo customer_id o hay conflicto.")
+
+        customer_id = common_customers.pop()
+
+        customer_query = select(
+            Customers.name,
+            Customers.short_name
+        ).where(
+            Customers.customer_id == customer_id
+        )
+        customer = self.session.execute(customer_query).fetchone()
+
+        currency_query = select(
+            CatMonedaSat.cat_moneda_sat_id,
+            CatMonedaSat.short_name
+        ).where(
+            CatMonedaSat.cat_moneda_sat_id.in_(
+                set(p.cat_moneda_sat_id for p in payments) |
+                set(i.cat_moneda_sat_id for i in invoices)
+            )
+        )
+        currencies = self.session.execute(currency_query).fetchall()
+        currency_map = {c.cat_moneda_sat_id: c.short_name for c in currencies}
+
+        exchange_rate_query = select(
+            PaymentInvoice.payment_id,
+            PaymentInvoice.invoice_id,
+            PaymentInvoice.exchange_rate
+        ).where(
+            PaymentInvoice.payment_id.in_(payments_ids),
+            PaymentInvoice.invoice_id.in_([i.invoice_id for i in invoices])
+        )
+        exchange_rates = self.session.execute(exchange_rate_query).fetchall()
+
+        exchange_rate_map = {(er.payment_id, er.invoice_id): er.exchange_rate for er in exchange_rates}
+
+        relation_query = select(
+            PaymentInvoice.payment_id,
+            PaymentInvoice.invoice_id,
+            PaymentInvoice.amount_related,
+            PaymentInvoice.payment_invoice_relation_date
+        ).where(
+            PaymentInvoice.payment_id.in_(payments_ids),
+            PaymentInvoice.invoice_id.in_([i.invoice_id for i in invoices])
+        )
+        relations = self.session.execute(relation_query).fetchall()
+        relation_map = {
+            (r.payment_id, r.invoice_id): {
+                "amount_related": float(r.amount_related or 0),
+                "relation_date": r.payment_invoice_relation_date.strftime("%Y-%m-%d") if r.payment_invoice_relation_date else "---"
+            }
+            for r in relations
+        }
+
+        payments_list = []
+        for p in payments:
+            related_invoice_id = next((i.invoice_id for i in invoices if i.customer_id == p.customer_id), None)
+            exchange_rate = exchange_rate_map.get((p.payment_id, related_invoice_id), 1.0)
+
+            payments_list.append({
+                "payment_id": p.payment_id,
+                "reference_bankfeed": p.reference_bankfeed,
+                "moneda_payment": currency_map.get(p.cat_moneda_sat_id),
+                "subtotal": float(p.subtotal_amount or 0),
+                "total_amount": float(p.total_amount or 0),
+                "payment_date": p.payment_date.strftime("%Y-%m-%d"),
+                "exchange_rate": float(exchange_rate or 1.0)
+            })
+
+        invoices_list = []
+        for i in invoices:
+            key = next((k for k in relation_map if k[1] == i.invoice_id), None)
+            amount_related = relation_map.get(key, {}).get("amount_related", 0)
+            relation_date = relation_map.get(key, {}).get("relation_date", "---")
+
+            invoices_list.append({
+                "invoice_id": i.invoice_id,
+                "folio": i.formatted_folio,
+                "contract_short_name": None,
+                "moneda_invoice": currency_map.get(i.cat_moneda_sat_id),
+                "subtotal": float(i.subtotal or 0),
+                "total_amount": float(i.total or 0),
+                "invoice_date": i.date_invoice.strftime("%Y-%m-%d"),
+                "amount_related": amount_related,
+                "relation_date": relation_date
+            })
+
+        contract_query = select(
+            ContractInvoice.invoice_id,
+            Contract.short_name.label("contract_short_name")
+        ).join(
+            Contract, Contract.contract_id == ContractInvoice.contract_id
+        ).where(
+            ContractInvoice.invoice_id.in_([i['invoice_id'] for i in invoices_list])
+        )
+        contracts = self.session.execute(contract_query).fetchall()
+        contract_map = {c.invoice_id: c.contract_short_name for c in contracts}
+
+        for invoice in invoices_list:
+            invoice['contract_short_name'] = contract_map.get(invoice['invoice_id'])
+
+        promissory_notes_query = select(
+            PromissoryNote.promissory_note_id,
+            PromissoryNote.promissory_note_type_id,
+            InvoiceFixData.formatted_folio,
+            func.coalesce(InvoicePromissoryNote.related_amount, 0).label("related_amount")
+        ).join(
+            InvoicePromissoryNote, InvoicePromissoryNote.promissory_note_id == PromissoryNote.promissory_note_id
+        ).join(
+            InvoiceFixData, InvoiceFixData.invoice_id == InvoicePromissoryNote.invoice_id
+        ).where(
+            InvoiceFixData.formatted_folio.in_(invoices_folios)
+        )
+        promissory_notes = self.session.execute(promissory_notes_query).fetchall()
+
+        promissory_note_type_ids = {p.promissory_note_type_id for p in promissory_notes}
+        
+        promissory_note_type_query = select(
+            PromissoryNoteType.promissory_note_type_id,
+            PromissoryNoteType.name,
+            PromissoryNoteType.short_name
+        ).where(
+            PromissoryNoteType.promissory_note_type_id.in_(promissory_note_type_ids)
+        )
+        promissory_note_types = self.session.execute(promissory_note_type_query).fetchall()
+        
+        promissory_note_type_map = {
+            p.promissory_note_type_id: {
+                "name": p.name,
+                "short_name": p.short_name
+            }
+            for p in promissory_note_types
+        }
+
+        promissory_notes_list = []
+        for p in promissory_notes:
+            note_type = promissory_note_type_map.get(p.promissory_note_type_id, {"name": None, "short_name": None})
+            promissory_notes_list.append({
+                "promissory_note_id": p.promissory_note_id,
+                "formatted_folio": p.formatted_folio,
+                "promissory_note_type": note_type["name"],
+                "promissory_note_type_short_name": note_type["short_name"],
+                "related_amount": float(p.related_amount)
+            })
+
+        response = {
+            "data": {
+                "customer_id": customer_id,
+                "customer_name": customer.name,
+                "customer_short_name": customer.short_name,
+                "payments": payments_list,
+                "invoices": invoices_list,
+                "promissory_notes": promissory_notes_list
+            }
+        }
+
+        return response
+
+    def get_related_payment_ids(self):
+        query = select(IdentifiedPayments.payment_id).where(IdentifiedPayments.payment_id.isnot(None))
+        results = self.session.execute(query).scalars().all()
+        return set(str(pid) for pid in results if pid)
+    
+    def get_existing_identified_payment_ids(self, ids: list[str]) -> set[str]:
+        query = select(IdentifiedPayments.identified_payment_id).where(
+            IdentifiedPayments.identified_payment_id.in_(ids)
+        )
+        results = self.session.execute(query).scalars().all()
+        return set(str(r) for r in results if r)
+    
+    def assign_payment_id_to_first_identified(self, payment_id, identified_payments_list):
+        for identified in identified_payments_list:
+            if not identified.payment_id:
+                identified.payment_id = payment_id
+                self.session.add(identified)
+                break
