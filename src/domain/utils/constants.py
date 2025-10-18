@@ -329,6 +329,9 @@ class Events(Enum):
     TRANSFER_DELETED = "billing-collect.transfer.deleted"
     TRANSFER_ASSOCIATE_CUSTOMER = "billing-collect.associate-customer-transfer.updated"
     TRANSFER_DESASSOCIATE_CUSTOMER = "billing-collect.desassociate-customer-transfer.updated"
+    DEBT_INVOICE = "billing-collect.debt-invoice.updated"
+    DEBT_REVERSE = "billing-collect.debt-reverse.updated"
+    DEBT_BACK = "billing-collect.debt-back.updated"
 
 @unique
 class Subjects(Enum):

@@ -92,7 +92,9 @@ def invoices_update_status(data, context):
                     return Ok(result)
 
             updateData = GeneralDocument(**data)
-            result = repository.update_invoice_field(updateData, "receivable_class_id")
+            result = repository.update_invoice_field(
+                updateData, field="receivable_class_id", email=context.get("email")
+            )
 
         return Ok(result)
 

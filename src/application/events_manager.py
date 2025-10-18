@@ -134,10 +134,7 @@ DOMAIN_EVENTS = {
         {"event": None, "data": []}
     ],
     "billing-collect.notification-identified-payments.create.in":[],
-    "billing-collect.receivable.status.update.in": [
-        {"event": "billing-collect.credit-note.created.out", "data": ""},
-        {"event": "billing-collect.credit-note.created", "data": None }
-    ],
+    "billing-collect.receivable.status.update.in": [],
     "billing-collect.cancel_balance_to_documents.update.in": [
         {"event": "billing-collect.credit-note.created.out", "data": ""},
         "billing-collect.credit-note.created",
