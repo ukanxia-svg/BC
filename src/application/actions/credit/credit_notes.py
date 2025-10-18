@@ -384,7 +384,7 @@ def _process_credit_note_invoices(invoices, session_manager, email, subsidiary_i
                 selected_invoice, balance, subtotal_related, total_related,
                 credit_notes_invoice, type_invoice,
                 flat_fee_invoice_relation, flat_fee_data,
-                other_income_invoice_relation, other_incomes_details_data
+                other_income_invoice_relation, other_incomes_details_data, subsidiary_id
             )
                 
             session_manager.session.add(selected_invoice)

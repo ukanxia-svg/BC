@@ -62,6 +62,7 @@ class ErrorCode(Enum):
     CFDI_ALREADY_CANCELLED = "CFDI already cancelled"
     INVALID_RELATION = "El Tipo de relación de factura no existe"
     DIFFERENT_CLIENT = "Cliente de factura a relacionar no es el mismo cliente a facturar"
+    ERROR_IN_DOCUMENT = "error_at_create_document"
 
 class ActionTypes(Enum):
     CREDIT_NOTES_SEARCH = "credit_notes_search"
@@ -202,6 +203,7 @@ class Subjects(Enum):
         obj._value_ = id
         obj.descripcion = descripcion
         return obj
+    NC_DE_DOC_RELACIONADOS_01 = "0190557a-b5f7-71cb-ad6b-35811c1e6678"
     
 class RangeTolerance(Enum):
     MIN_AMOUNT_TOLERANCE = Decimal("1.00")
@@ -320,6 +322,7 @@ class FormatStrings(Enum):
 @unique
 class Subjects(Enum):
     AFECTACION_DE_INGRESOS = ("019083fa-7f82-760d-bc10-082e16060d6d", "AFECTACION_DE_INGRESOS")
+    CANCELACION_DE_DOCUMENTOS = ("019083fa-7f82-7325-995b-928a754a1b64", "CANCELACION_DE_DOCUMENTOS")
 
     def __new__(cls, id, descripcion):
         obj = object.__new__(cls)

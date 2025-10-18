@@ -64,7 +64,9 @@ class SubsidiariesRepository(BaseRepository):
     def list_subsidiaries(self, subsidiary_data: Optional[str] = None, subsidiary_type_id=None):
         query = (
             select(
-                Subsidiaries
+                Subsidiaries.subsidiary_id,
+                Subsidiaries.name,
+                Subsidiaries.long_name
             )
             .where(
                 Subsidiaries.object_status_id == Generico.ACTIVO.value
@@ -78,20 +80,12 @@ class SubsidiariesRepository(BaseRepository):
         results = self.session_manager.session.exec(query).all()
 
         formatted_subsidiaries = {}
-        for subsidiary_tuple in results:
-            subsidiary = subsidiary_tuple[0]
+        for subsidiary in results:
             if subsidiary.subsidiary_id not in formatted_subsidiaries:
                 formatted_subsidiary = {
                     "subsidiary_id": str(subsidiary.subsidiary_id),
                     "name": subsidiary.name,
-                    "short_name": subsidiary.short_name,
-                    "long_name": subsidiary.long_name,
-                    "object_status_id": str(subsidiary.object_status_id),
-                    "subsidiary_type_id": str(subsidiary.subsidiary_type_id),
-                    "created_by": subsidiary.created_by,
-                    "created_at": subsidiary.created_at,
-                    "zip_code": subsidiary.zip_code,
-                    "const_centre": subsidiary.const_centre
+                    "long_name": subsidiary.long_name
                 }
                 formatted_subsidiaries[subsidiary.subsidiary_id] = formatted_subsidiary
 
