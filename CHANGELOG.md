@@ -1,3 +1,41 @@
+## 0.145.6 (2025-01-31)
+
+### Fix
+
+- se coloca siempre el regimen fiscal como preferente en las razones sociales
+
+## 0.145.5 (2025-01-31)
+
+### Fix
+
+- correccion TASA IEPS en cabecera de factura
+
+## 0.145.4 (2025-01-31)
+
+### Fix
+
+- correccion tipo de relacion a string
+
+## 0.145.3 (2025-01-31)
+
+### Fix
+
+- fixes en validaciones para eliminar pagares
+
+## 0.145.2 (2025-01-30)
+
+### Fix
+
+- **CU-86dvu009y-Bugs-Trackings-JoseErnestoSamano**: Se agega cambio para hacer la validacion correcta en las parcialidades del cilentecon el mismo RFC
+
+## 0.145.1 (2025-01-29)
+
+### Fix
+
+- **CU-86dvv1g64-Bugs-Trackings-JoseErnestoSamano**: Se quita un import que no se usa en el repository
+- **CU-86dvv1g64-Bugs-Trackings-JoseErnestoSamano**: Se quita un import de la parte del accion que no hace nada
+- **CU-86dvv1g64-Bugs-Trackings-JoseErnestoSamano**: Se corrige session en la parte del repository
+
 ## 0.145.0 (2025-01-29)
 
 ### Feat
