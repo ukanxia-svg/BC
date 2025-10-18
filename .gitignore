@@ -7,6 +7,7 @@ __pycache__/
 # Carpeta de entorno virtual de Python (por ejemplo, virtualenv o venv)
 venv/
 env/
+.venv
 /.virtualenv/bin
 /.virtualenv
 
@@ -44,5 +45,3 @@ egg-info/
 .pytest_cache/
 .coverage
 htmlcov/
-
-src/infrastructure/session_manager.py

@@ -1,3 +1,2100 @@
+## 0.197.3 (2025-08-15)
+
+### Fix
+
+- correccion al insertar folio
+
+## 0.197.2 (2025-08-14)
+
+### Fix
+
+- correccion al insertar folio
+
+## 0.197.1 (2025-08-14)
+
+### Fix
+
+- **Evento-negotiation-por-kafka**: Evento negotiation por kafka
+- **Evento-negotiation-por-kafka**: Evento negotiation por kafka
+
+## 0.197.0 (2025-08-14)
+
+### Feat
+
+- **Estacionamiento-flujo-completo**: Estacionamiento flujo completo
+
+## 0.196.12 (2025-08-14)
+
+### Fix
+
+- **Cambio-requets_id-negotiation-estacionamiento**: Cambio requets_id negotiation estacionamiento
+
+## 0.196.11 (2025-08-14)
+
+### Fix
+
+- **Ajuste-de-object_status_id-cliente-nuevo**: Ajuste de object_status_id cliente nuevo
+
+## 0.196.10 (2025-08-13)
+
+### Fix
+
+- **CU-86dx9tqg8-PCO-Pagos-@JESS**: Se resuelve conflicto con un archivo
+
+## 0.196.9 (2025-08-13)
+
+### Fix
+
+- **CU-86dx9tqg8-PCO-Pagos-@JESS**: Se resuelven conflictos con merge
+- **CU-86dx9tqg8-PCO-Pagos-@JESS**: Se agrga a un nuevo archivo la parte de portal de pagos
+
+## 0.196.8 (2025-08-13)
+
+### Fix
+
+- **add-nori**: notifications
+
+## 0.196.7 (2025-08-13)
+
+### Fix
+
+- se separan actions de pago corporativo
+- cambio list trnasfers
+
+## 0.196.6 (2025-08-13)
+
+### Fix
+
+- **Respaldo-de-cambios-estacionamiento**: Respaldo de cambios estacionamiento
+
+## 0.196.5 (2025-08-13)
+
+### Fix
+
+- **prueba-merge**: prueba merge
+
+## 0.196.4 (2025-08-13)
+
+### Fix
+
+- **cambio-comentario**: cambio comentarios
+
+## 0.196.3 (2025-08-13)
+
+### Fix
+
+- **salto-de-linea**: salto de lina
+
+## 0.196.2 (2025-08-13)
+
+### Fix
+
+- **se-quita-salto**: se quita salto
+
+## 0.196.1 (2025-08-12)
+
+### Fix
+
+- **Cambio-en-validaciones-estacionamientos-y-sender_address_id**: Cambio en validaciones estacionamientos y sender_address_id
+
+## 0.196.0 (2025-08-12)
+
+### Feat
+
+- Reporte de aplicaciones de pago
+
+### Fix
+
+- Mover funcion de reporte de pagos a nuevo archivo
+- actualizacion de ds- protobus 5.34.0
+- se agrega short name del cliente
+- Reporte de aplicaciones de pago: se agrega el banco al JSON de respuesta
+- se agrega short_name de moneda
+- cambios en json de repuesta de worker para reporte de aplicaciones
+
+## 0.195.44 (2025-08-12)
+
+### Fix
+
+- **Validaciones-estacionamiento-e-intercambio**: Validaciones estacionamiento e intercambio
+
+## 0.195.43 (2025-08-12)
+
+### Fix
+
+- **CU-86dxfvke3_PromissoryNotes-Desaplicacion@SAMP**: Separacion métodos listados Pagos
+
+## 0.195.42 (2025-08-11)
+
+### Fix
+
+- varias facturas
+
+### Refactor
+
+- invoice id
+
+## 0.195.41 (2025-08-11)
+
+### Fix
+
+- **CU-86dx9tqg8-PCO-Pagos-@JESS**: Se Corrige el problema con pagos recibidos de SAP
+
+## 0.195.40 (2025-08-10)
+
+### Fix
+
+- **CU-86dxfvke3_PromissoryNotes-Desaplicacion@SAMP**: Ordenamiento de Pagares a desaplicar
+
+## 0.195.39 (2025-08-08)
+
+### Fix
+
+- **Cambio-de-datos-en-alta-de-cliente-estacionamiento**: Cambio de datos en alta de cliente estacionamiento
+
+## 0.195.38 (2025-08-08)
+
+### Fix
+
+- session manager
+- notificaciones
+
+### Refactor
+
+- Nombre
+- notificaciones
+
+## 0.195.37 (2025-08-08)
+
+### Fix
+
+- types and objets in notifications
+- remplace for new notifications structure
+
+## 0.195.36 (2025-08-08)
+
+### Fix
+
+- **Validaciones-datos-estacionamiento-e-inytercambio**: Validaciones datos estacionamiento e inytercambio
+
+## 0.195.35 (2025-08-08)
+
+### Fix
+
+- filtar por sucursales activas
+
+## 0.195.34 (2025-08-08)
+
+### Refactor
+
+- Notificaciones
+
+## 0.195.33 (2025-08-08)
+
+### Fix
+
+- remove addition of electronic postmark to leave it to multipac
+
+## 0.195.32 (2025-08-07)
+
+### Fix
+
+- cambio de version de protobus
+- cambio de version de protobus
+- cambio en cosulta de bank_deposit
+- obtener todos los estados de pagos cada bank_deposit
+- corregir consulta con payment
+
+## 0.195.31 (2025-08-07)
+
+### Fix
+
+- **Reacomodo-context-estacionamiento**: Reacomodo context estacionamiento
+
+## 0.195.30 (2025-08-07)
+
+### Fix
+
+- se corrige el customer names para su visualizacion en el front
+
+## 0.195.29 (2025-08-07)
+
+### Fix
+
+- rename id_direccion_emision_rp to emission_address_number in SubsidiaryCompanies and update references
+- remove object_status_id from Customers in PaymentComplementRepository
+
+## 0.195.28 (2025-08-06)
+
+### Fix
+
+- simplify customer name retrieval and remove unnecessary joins
+
+## 0.195.27 (2025-08-06)
+
+### Fix
+
+- **Manejo-de-errores-y-refactorizacion-estacionamiento**: Manejo de errores y refactorizacion estacionamiento
+
+## 0.195.26 (2025-08-06)
+
+### Fix
+
+- **Return**: Return
+
+## 0.195.25 (2025-08-06)
+
+### Fix
+
+- **Cambio-de-Serializacion-Json**: Cambio de Serializacion Json
+
+## 0.195.24 (2025-08-06)
+
+### Fix
+
+- **Cambio-regimen-Emisor-y-refactorizacion-estacionamiento**: Cambio regimen Emisor y refactorizacion estacionamiento
+
+## 0.195.23 (2025-08-05)
+
+### Fix
+
+- **Error-exec**: Error exec
+
+## 0.195.22 (2025-08-05)
+
+### Fix
+
+- **Logger-de-informacion-data-cliente-nuevo**: Logger de informacion data cliente nuevo
+
+## 0.195.21 (2025-08-05)
+
+### Fix
+
+- **Update-despues-de-short_name**: Update despues de short_name
+
+## 0.195.20 (2025-08-05)
+
+### Fix
+
+- **ajuste-estacionamientos**: ajuste estacionamientos
+
+## 0.195.19 (2025-08-05)
+
+### Fix
+
+- **cambio-consulta**: cambio consulta
+
+## 0.195.18 (2025-08-05)
+
+### Fix
+
+- **add-time**: add time
+
+## 0.195.17 (2025-08-05)
+
+### Fix
+
+- **fix**: fix
+
+## 0.195.16 (2025-08-05)
+
+### Fix
+
+- **logs-add**: logs add
+
+## 0.195.15 (2025-08-05)
+
+### Fix
+
+- **Renombrar-campos-update_invoice_request-tabla**: Renombrar campos update_invoice_request tabla
+- **ajuste-return**: return ajuste
+
+## 0.195.14 (2025-08-05)
+
+### Fix
+
+- **ajuste-zip-code**: zip code ajuste
+
+## 0.195.6 (2025-08-02)
+
+### Fix
+
+- add CustomerAccounts join to PaymentComplementRepository for cie_sap field
+
+## 0.195.5 (2025-08-02)
+
+### Fix
+
+- **Mejor-manejo-de-errores-y-cambio-de-tabla-customer_address**: Mejor manejo de errores y cambio de tabla customer_address
+- **Mejor-manejo-de-errores-y-cambio-de-tabla-customer_address**: Mejor manejo de errores y cambio de tabla customer_address
+
+## 0.195.4 (2025-08-02)
+
+### Fix
+
+- cambio de campos locality y borough
+
+## 0.195.3 (2025-08-02)
+
+### Fix
+
+- remove unused customer and payment fields from PaymentComplementRepository
+
+## 0.195.2 (2025-08-01)
+
+### Fix
+
+- **Implemetan-nuevas-validaciones-estacionamiento-y-formato-de-RFC**: Implemetan nuevas validaciones estacionamiento y formato de RFC
+
+## 0.195.1 (2025-08-01)
+
+### Fix
+
+- incorporacion refactorizacion a core
+- **electronick-postmark**: correccion
+
+## 0.195.0 (2025-08-01)
+
+### Feat
+
+- update ds-protobus to version 5.26.0
+
+## 0.194.4 (2025-07-31)
+
+### Fix
+
+- **CU-86dx9tqg8-PCO-Pagos-@JESS**: Se corrige un fix en el repo de pagares
+
+## 0.194.3 (2025-07-31)
+
+### Fix
+
+- **correccion**: ambiente core
+
+## 0.194.2 (2025-07-31)
+
+### Fix
+
+- **Cambio-de-apuntado-secuencia-en-electronic_posmark**: Cambio de apuntado secuencia en electronic_posmark
+
+## 0.194.1 (2025-07-31)
+
+### Fix
+
+- **Adaptacion-para-tabla-customer_address**: Adaptacion para tabla customer_address
+
+## 0.194.0 (2025-07-31)
+
+### Feat
+
+- add action to send payment supplement from PUE invoice and update event handling
+
+### Fix
+
+- adjust pagination logic for invoice query
+- update SQL query to use schema constant for electronic postmark sequence
+
+## 0.193.10 (2025-07-30)
+
+### Fix
+
+- **Gurdado-de-customer_address-en-BD**: Gurdado de customer_address en BD
+- **Gurdado-de-customer_address-en-BD**: Gurdado de customer_address en BD
+
+## 0.193.9 (2025-07-30)
+
+### Fix
+
+- **Cambio-en-tabla-customers_address-por-customer_address**: Cambio en tabla customers_address por customer_address
+
+## 0.193.8 (2025-07-30)
+
+### Fix
+
+- **Cambio-de-nombres-consulta-de-cliente-existente-estacionamiento**: Cambio de nombres consulta de cliente existente estacionamiento
+
+## 0.193.7 (2025-07-30)
+
+### Fix
+
+- **Campo-opcional-en-electronic-posmark-request_input_id**: Campo opcional en electronic posmark request_input_id
+
+## 0.193.6 (2025-07-30)
+
+### Fix
+
+- **Loggers-flujo-estacionamiento**: Loggers flujo estacionamiento
+- **Loggers-flujo-estacionamiento-y-resolucion-conflicto-cliente-nuevo**: Loggers flujo estacionamiento y resolucion conflicto cliente nuevo
+
+## 0.193.5 (2025-07-29)
+
+### Fix
+
+- **correccion**: postmark
+- **correccion**: repositorio
+
+## 0.193.4 (2025-07-29)
+
+### Fix
+
+- **Adaptacion-a-BD-core-cientes-y-build-estacionamiento**: Adaptacion a BD core cientes y build estacionamiento
+
+## 0.193.3 (2025-07-29)
+
+### Fix
+
+- **correcciones**: schemas a mongo
+
+## 0.193.2 (2025-07-29)
+
+### Fix
+
+- **correccion**: schema
+
+## 0.193.1 (2025-07-29)
+
+### Fix
+
+- **librerria**: json borrada
+
+## 0.193.0 (2025-07-29)
+
+### Feat
+
+- stable version of payment notification
+- payment notification success
+- account_sap
+- add logic to conditionally send payment supplements to multipac
+- variables
+- short_name
+- **CU_86dx5ze6a_merge-db-domains-into-core@JESS**: Se agrega cambio de la base de datos de core
+- **CU_86dx5ze6a_merge-db-domains-into-core@JESS**: Se agrega evento para subir cambios
+
+### Fix
+
+- **merge**: rama dev
+- **merge**: nuevos cambios
+- **correccion-schema**: secuencias
+- **correccion**: query-customer
+- **correccion**: session
+- **nombre**: schema
+- **campos-nuevos-para-invoice**: campos nuevos para invoice
+- **cambio-de-formato-data-cliente-nuevo-y-nuevos-campos-nuevo-servicio-invoices**: cambio de formato data cliente nuevo y nuevos campos nuevo servicio invoices
+- update handling of 'dont_send_to_multipac' in create_payment_supplement action
+- **Se-quitan-loggers**: Se quitan loggers
+- **Se-quitan-logger-en-normalie**: Se quitan logger en normalize
+- **Se-quitan-prints-y-remplace_none-de-invoice**: Se quitan prints y remplace_none de invoice
+- **se-quita-remplace_none-en-campos-invoice**: se quita remplace_none en campos de invoice
+- update handling of 'dont_send_to_multipac' in create_payment_supplement action
+- **Campo-nuevo-invoice_input_id-y-municipality-para-invoice_request**: Campo nuevo invoice_input_id y municipality para invoice_request
+- log warning when no exchange rate is found for payment or payment invoice complement
+- log warning when no exchange rate is found for last payment or invoice
+- handle conditional assignment for beneficiary account and exchange rate
+- **se-renombran-entidades**: se renombraN QUERYS
+- quitar condicion en batch
+- Quitar uso de tabla customerNameIntegration en movimiento de factura
+- quitar uso de customerNameIntegration en movimiento de factura
+- **CU-86dx9tqg8-PCO-Pagos-@JESS**: Se corrige problema con las notificaciones
+- **CU-86dx9tqg8-PCO-Pagos-@JESS**: Se corrige cambio para poder l8istr pagares
+- **CU-86dx9tqg8-PCO-Pagos-@JESS**: Se agrega cambio en el listado de la aplicacion pago factura
+
+### Refactor
+
+- customer
+
+## 0.192.11 (2025-07-29)
+
+### Fix
+
+- **Cambio-de-Shema-de-mongo-y-tipo-de-dato-customer_id-stacionamiento**: Cambio de Shema de mongo y tipo de dato customer_id stacionamiento
+- **Cambio-de-Shema-de-mongo-y-tipo-de-dato-customer_id-stacionamiento**: Cambio de Shema de mongo y tipo de dato customer_id stacionamiento
+- **Cambio-de-Shema-de-mongo-y-tipo-de-dato-customer_id-stacionamiento**: Cambio de Shema de mongo y tipo de dato customer_id stacionamiento
+
+## 0.192.10 (2025-07-29)
+
+### Fix
+
+- **Cambio-de-verificacion-cliente-nuevo-de-update-a-create-estacionamiento**: Cambio de verificacion cliente nuevo de update a create estacionamiento
+
+## 0.192.9 (2025-07-29)
+
+### Fix
+
+- **ajuste-session**: session
+
+## 0.192.8 (2025-07-28)
+
+### Fix
+
+- **Cambio-en-campo-Outdoor-ya-no-es-requerido-para-alta-de-cliente**: Cambio en campo Outdoor ya no es requerido para alta de cliente
+- **Nuevo-campo-modelo-Electronic-posmark**: Nuevo campo modelo Electronic posmark
+
+## 0.192.7 (2025-07-28)
+
+### Fix
+
+- **Cambio-en-sincronizacion-con-integracion-y-update-estacionamiento**: Cambio en sincronizacion con integracion y update estacionamiento
+
+## 0.192.6 (2025-07-27)
+
+### Fix
+
+- **Implementacion-customer_id-en-context-estacionamiento**: Implementacion customer_id en context estacionamiento
+
+## 0.192.5 (2025-07-26)
+
+### Fix
+
+- **Nueva-variable-cat_inventory-nuevo-cliente**: Nueva variable cat_inventory nuevo cliente
+
+## 0.192.4 (2025-07-26)
+
+### Fix
+
+- **Cambio-de-verificacion-en-repositorio-electronic-postmark**: Cambio de verificacion en repositorio electronic postmark
+
+## 0.192.3 (2025-07-25)
+
+### Fix
+
+- **Envio-de-request_id-a-billing-int,-variables-nuevo-cliente-estacionamiento**: Envio de request_id a billing int, variables nuevo cliente estacionamiento
+- **Envio-de-request_id-a-billing-int,-variables-nuevo-cliente-estacionamiento**: Envio de request_id a billing int, variables nuevo cliente estacionamiento
+- **Campos-requerdos-para-alta-de-cliente-estacionamiento**: Campos requerdos para alta de cliente estacionamiento
+
+## 0.192.2 (2025-07-25)
+
+### Fix
+
+- **CU-86dxbm9qg_PagosBatch-PaymentExist@SAMP**: Cambia la validación para pagis existentes
+
+## 0.192.1 (2025-07-25)
+
+### Fix
+
+- uso de datagrid premium
+
+## 0.192.0 (2025-07-24)
+
+### Feat
+
+- enhance payment supplement creation and update logic for PPD invoice with context handling
+
+### Fix
+
+- rename internal methods without underscore
+
+## 0.191.1 (2025-07-24)
+
+### Fix
+
+- **Nuevos-campos-en-data-para-cliente-nuevo-estacionamiento**: Nuevos campos en data para cliente nuevo estacionamiento
+
+## 0.191.0 (2025-07-23)
+
+### Feat
+
+- version de notificacion test dev
+
+## 0.190.7 (2025-07-23)
+
+### Fix
+
+- **Implementacion-evento-nuevo-cliente-estacionamiento**: Implementacion evento nuevo cliente estacionamiento
+
+## 0.190.6 (2025-07-23)
+
+### Fix
+
+- nuevos requerimientos
+- quitar condicion en batch
+- agregar estado de pago a listado de bank_deposit
+- cambio de lugar de tabs
+- agregar toal a bank_deposit
+
+## 0.190.5 (2025-07-22)
+
+### Fix
+
+- **Cambio-customer_action-funcion-estacionamiento**: Cambio customer_action funcion estacionamiento
+
+## 0.190.4 (2025-07-22)
+
+### Fix
+
+- **Cambio-de-evento-invoice_request**: Cambio de evento Invoice_request
+- **Cambio-update_invoice-y-flag-en-bach-para-nuevo-flujo**: Cambio update_invoice y flag en bach para nuevo flujo
+
+## 0.190.3 (2025-07-22)
+
+### Fix
+
+- **Implementa-campo-de-industry_id-"sin-industria"-cliente-nuevo-estacionamiento**: Implementa campo de industry_id "sin industria" para cliente nuevo estacionamiento
+
+## 0.190.2 (2025-07-22)
+
+### Fix
+
+- **Nueva-Flag-flujo-nuevo-batch,-notas,-facturas-front**: Nueva Flag flujo nuevo batch, notas, facturas front y cambios en estructura cliente nuevo
+
+## 0.190.1 (2025-07-21)
+
+### Fix
+
+- **Logger-data-nuevo-cliente-estacionamiento**: Logger data nuevo cliente estacionamiento
+- **Cambio-estructura-data-nuevo-ciente-estacionamiento**: cambio estructura nuevo evento estacionamiento y cambios en cfdi relacionados
+
+## 0.190.0 (2025-07-19)
+
+### Feat
+
+- payments notifications
+- stable version of payment notification
+- payment notification success
+
+## 0.189.1 (2025-07-18)
+
+### Fix
+
+- update handling of 'dont_send_to_multipac' in create_payment_supplement action
+
+## 0.189.0 (2025-07-18)
+
+### Feat
+
+- account_sap
+
+## 0.188.3 (2025-07-18)
+
+### Fix
+
+- **campos-nuevos-para-invoice**: campos nuevos para invoice
+- **cambio-de-formato-data-cliente-nuevo-y-nuevos-campos-nuevo-servicio-invoices**: cambio de formato data cliente nuevo y nuevos campos nuevo servicio invoices
+
+## 0.188.2 (2025-07-18)
+
+### Fix
+
+- update handling of 'dont_send_to_multipac' in create_payment_supplement action
+
+## 0.188.1 (2025-07-17)
+
+### Fix
+
+- **Se-quitan-loggers**: Se quitan loggers
+- **Se-quitan-logger-en-normalie**: Se quitan logger en normalize
+- **Se-quitan-prints-y-remplace_none-de-invoice**: Se quitan prints y remplace_none de invoice
+- **se-quita-remplace_none-en-campos-invoice**: se quita remplace_none en campos de invoice
+
+## 0.188.0 (2025-07-17)
+
+### Feat
+
+- add logic to conditionally send payment supplements to multipac
+
+## 0.187.3 (2025-07-17)
+
+### Fix
+
+- **Campo-nuevo-invoice_input_id-y-municipality-para-invoice_request**: Campo nuevo invoice_input_id y municipality para invoice_request
+
+## 0.187.2 (2025-07-16)
+
+### Refactor
+
+- customer
+
+## 0.187.1 (2025-07-16)
+
+### Fix
+
+- log warning when no exchange rate is found for payment or payment invoice complement
+
+## 0.187.0 (2025-07-16)
+
+### Feat
+
+- variables
+- short_name
+
+## 0.186.1 (2025-07-16)
+
+### Fix
+
+- log warning when no exchange rate is found for last payment or invoice
+- handle conditional assignment for beneficiary account and exchange rate
+
+## 0.186.0 (2025-07-16)
+
+### Feat
+
+- add sanitize_alphanumeric function to clean input values in PaymentComplementRepository
+
+## 0.185.11 (2025-07-16)
+
+### Fix
+
+- **CU-86dx8ycbj_InvioceCancelation@SAMP**: Se cambia la validacion para la bandera de cancelación
+
+## 0.185.10 (2025-07-15)
+
+### Fix
+
+- remove check for formatted folio in payment complement repository
+
+## 0.185.9 (2025-07-15)
+
+### Fix
+
+- improve error handling for missing formatted folio in payment supplement updates
+
+## 0.185.8 (2025-07-15)
+
+### Fix
+
+- update payment supplement repository to include formatted folio in postmark updates
+
+## 0.185.7 (2025-07-15)
+
+### Fix
+
+- **Implementacion-filtro-de-direccion-cliente-nuevo-y-cambio-request_id**: Implemetacion Filtro de direccion para cliente nuevos y cambio de request_id
+
+## 0.185.6 (2025-07-15)
+
+### Fix
+
+- update payment complement repository to modify electronic postmark fields directly from data
+
+## 0.185.5 (2025-07-15)
+
+### Fix
+
+- update payment supplement repository to remove folio parameter and retrieve it from data
+
+## 0.185.4 (2025-07-15)
+
+### Fix
+
+- update payment supplement repository to remove email parameter and instantiate repository within method
+
+## 0.185.3 (2025-07-14)
+
+### Fix
+
+- typos
+- Correccion de respuestas de error para mayor detalle en mensajes
+
+## 0.185.2 (2025-07-14)
+
+### Fix
+
+- **CU-86dx8fnkq_PaymentBatch-DomainEvent@SAMP**: Salida de eventos de dominio Pagos batch
+
+## 0.185.1 (2025-07-14)
+
+### Fix
+
+- **Cambio-datos-entrada-para-estacionamiento**: Cambio en datos de entrada para servicio de estacionamiento
+- **Cambios-en-datos-de-estrada-estacionamiento**: Cambios en datos de entrada para estacionamiento
+
+## 0.185.0 (2025-07-12)
+
+### Feat
+
+- add validation event for payment batch processing
+
+## 0.184.8 (2025-07-11)
+
+### Fix
+
+- se vuelve a calcular el balance de als facturas al hacer el rollback
+
+## 0.184.7 (2025-07-11)
+
+### Fix
+
+- **Refresh-invoice**: Refresh invoice
+- **domicilio-fiscal-invoice**: domicilio fiscal reseptor invoice
+
+## 0.184.6 (2025-07-11)
+
+### Fix
+
+- agregar event
+
+## 0.184.5 (2025-07-11)
+
+### Fix
+
+- parametro
+
+### Refactor
+
+- notificaciones
+- notificaciones
+
+## 0.184.4 (2025-07-11)
+
+### Fix
+
+- **CU-Application-Batch@SAMP**: Se corrige el Domain-event en las parcialidades
+
+## 0.184.3 (2025-07-11)
+
+### Fix
+
+- **Cambio-de-version-Protobus**: Cambio de version de protobus
+
+## 0.184.2 (2025-07-10)
+
+### Fix
+
+- **borrado-de-logs**: borrado de logs
+- **Cambio-Tipo-de-dato-en-discount**: Cambio del tipo de dato en Discount
+
+## 0.184.1 (2025-07-10)
+
+### Fix
+
+- **Cambio-decimal-discount**: Cambio decimal discount
+
+## 0.184.0 (2025-07-10)
+
+### Feat
+
+- enhance payment supplement processing with logging and status updates
+
+## 0.183.1 (2025-07-10)
+
+### Fix
+
+- **Cambio-tipo-de-dato-discount**: Cambio tipo de dato Discount
+
+## 0.183.0 (2025-07-10)
+
+### Feat
+
+- **Cambio-typo-de-dato-json**: Cambio de tipos de datos json
+
+## 0.182.3 (2025-07-10)
+
+### Fix
+
+- **prnt**: prnt
+- **print**: print
+
+## 0.182.2 (2025-07-10)
+
+### Fix
+
+- **se-agregan-logs**: log nuevos
+
+## 0.182.1 (2025-07-09)
+
+### Fix
+
+- rename external user fields to set previous names with prefixes
+- rename external user fields to set previous names with prefixes
+
+## 0.182.0 (2025-07-09)
+
+### Feat
+
+- add logging for payment supplement creation and updates
+
+## 0.181.1 (2025-07-09)
+
+### Fix
+
+- **CU-86dx6n1mt-PCO-Suport-Payment-SAP-@JESS**: Se corrigen errores de merge con dev anteriores
+- **CU-86dx6n1mt-PCO-Suport-Payment-SAP-@JESS**: Se agrega id e la forma y conepto de pago
+
+## 0.181.0 (2025-07-09)
+
+### Feat
+
+- **Implementacion-Estacionamiento**: Implementacion servicio de estacionamiento
+- **Implementacion-estacionamiento**: Implementacion de servicio de estacionamiento
+- **Implementacion-estacionamiento**: Implementacion servicio estacionamiento
+
+## 0.180.0 (2025-07-09)
+
+### Feat
+
+- **Implementacion-servicio-estacionamiento**: Implementacion de servicio de estacionamiento e intercambio
+- **Implementacion-estacionamiento**: Implementacion de servicio de estacionamiento
+- **Implementacion-estacionamiento**: Implementacion de servicio de estacionamiento
+- **Implementacion-estacionamiento**: Implementacion de servicio de estacionamiento
+- **Implementacion-estacionamiento**: Implementacion servicio de estacionamiento
+- **Implementacion-servicio-estacionamiento**: Implementacion de servicio de estacionamiento e intercambio
+- **Implementacion-servicio-estacionamiento**: Implementacion de servicio para estacionamiento e intercambio
+- **Implementacion-servicio-estacionamiento**: Implementacion de servicio de estacionamiento e intercambio
+- **Implementacion-servicio-estacionamiento**: Implementacion del servicio de estacionamiento e intercambio
+- **Implementacion-estacionamiento**: Implementacion de servicio de estacionamiento e intercambio
+- **Implementacion-Estacionamiento**: Implementacion de estacionamiento y builder general
+- **Implementacion-servicio-estacinamiento**: Implementacion de servicio de estacionamiento, intercambio y builder general
+- **Implementacion-estacionamiento**: Implementacion de seervicio de estacionamiento y intercambio
+- **Implementacion-de-Estacionamientos**: Implementacion de estacionamientos y bulder general para todos los servicios
+- **Eliminacion-de-evento-en-testing**: se elimina un evento en testing para evitar errores
+- **Implementacion-servicio-de-estacionamientos**: Se implementa servicio de estacionamientos y builder para creacion de json general
+
+### Fix
+
+- **Implementacion-estacionamientos**: Implementacion deservicio de estacionamiento
+
+## 0.179.1 (2025-07-09)
+
+### Fix
+
+- **CU_Fix-Application-Payment@SAMP**: Fix Variable noid eclarada notificaion aplicaion de pagos
+
+## 0.179.0 (2025-07-08)
+
+### Feat
+
+- integracion de pagos batch con evento propio
+
+### Fix
+
+- actuallizacion ds protobus 5.2.0
+- Pagos batch: Correccion de rollback en caso de errores de aplicacion de pagos
+
+## 0.178.2 (2025-07-07)
+
+### Fix
+
+- cambios de pago corporativo
+- cambios de pago corporativo
+- cambios de pago corporativo
+- agregar condicion a bank deposit
+- cambio en transferencias
+- quitar validacion cat_fomrapago
+- agregar estado no asociado a busqueda
+- validar bank_deposit origen
+- correccion obtner bank_deposit
+- Validaciones al editar pago
+- nueva transferencia con evento de salida
+- nueva transferencia con evento de salida
+- Edit y debug bank deposit con evento de salida
+- se crea pago en evnto bank-deposit.update.in
+- dividir pago completo
+- Correcciones en transferencia de pagos
+- agregar eventos de salida a pago corporativo
+- correccion al dividir pago
+- Enviar datos de bank deposit para crear payment
+- se agrega flujo para crear pago
+- quitar evento repetido
+
+## 0.178.1 (2025-07-04)
+
+### Fix
+
+- add payment supplement creation logic and improve logging for empty results
+
+## 0.178.0 (2025-07-04)
+
+### Feat
+
+- administración de catalogos
+- forma de pago, método de pago, unidad de medida, tipo de factura y motivo de cancelación
+
+### Refactor
+
+- coma
+- coma
+- ds-protobus version
+
+## 0.177.1 (2025-07-04)
+
+### Fix
+
+- enable feature flag for creating payment supplements and clean up commented code
+- update payment supplement event handling logic
+- to make testing changes
+
+## 0.177.0 (2025-07-03)
+
+### Feat
+
+- update ds-protobus version to 4.130.0
+- enable feature flag for creating payment supplements and update event handling
+- create its own files for payment supplement functions
+- update payment supplement instances with multipac response
+- add the out event for payment supplement to multipac
+- create supplement event added
+- payment supplement services added
+- enhanced supplement paymetn module
+- adicion de eventos y servicios para sincronizar invoice
+- adicion de endpoints y actions de complemento de pago
+
+### Fix
+
+- remove commented-out payment supplement creation code and unused imports
+- **rep**: rep
+- correct handling for domain events to multipac
+- **ajuste-evento-de-dominio**: evento
+- reasigned amounts for supplement taxes
+- switched properties for payment supplement amounts
+
+## 0.176.0 (2025-07-01)
+
+### Feat
+
+- add created invoice handler to sync into dynamodb
+
+### Fix
+
+- remove invoice.created event because we need to sync invoice from pending payment status and beyond
+
+## 0.175.1 (2025-06-30)
+
+### Fix
+
+- se regresa el long name de customer names
+
+## 0.175.0 (2025-06-30)
+
+### Feat
+
+- mejora de mensajes de error para el frontend
+
+### Fix
+
+- correcciones en mensajes de error para usuario: la respuesta siempre debe ser una lista
+- fix en respuesta de error
+- correcciones en respuestas de mensajes de error
+
+## 0.174.2 (2025-06-26)
+
+### Fix
+
+- se corrige el mapeo del iva para hacer calculos
+
+## 0.174.1 (2025-06-26)
+
+### Fix
+
+- split payment records synchronization to dynamo into in and out events
+
+## 0.174.0 (2025-06-23)
+
+### Feat
+
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se agrega la limpieza de 0 y espacios en referencia y en la cuenta bancaria
+
+## 0.173.11 (2025-06-23)
+
+### Fix
+
+- **U-86dx3au66_Fix-Aplicacion-Factura-Pagare@SAMP**: Se cambia el formato de floats y redondeo de decimales / calculo de saldo factura
+
+## 0.173.10 (2025-06-20)
+
+### Fix
+
+- **nuevo-modulo**: reenvio de documentos
+
+## 0.173.9 (2025-06-20)
+
+### Fix
+
+- se agrega mensaje de error para evitar mensajes largos del worker
+
+## 0.173.8 (2025-06-20)
+
+### Fix
+
+- **CU_timer_batch@SAMP**: fix timer
+
+## 0.173.7 (2025-06-20)
+
+### Fix
+
+- **CU_timer_batch@SAMP**: Timer peticion / ajuste busqueda search_entity
+
+## 0.173.6 (2025-06-19)
+
+### Fix
+
+- **CU-86dwgrm5p_Paymet-batch-validations_ExchangeRate_Partila@SAMP**: Validacion forma de pago SAT, completar info payment
+- **CU-86dwgrm5p_Paymet-batch-validations_ExchangeRate_Partila@SAMP**: Tipo de cambio en Parcialidades
+
+## 0.173.5 (2025-06-18)
+
+### Fix
+
+- Se recupera lafuncionalidad de depuraciion de pagos
+
+## 0.173.4 (2025-06-17)
+
+### Fix
+
+- **CU-86dwgrm5p_Paymet-batch-validations_ExchangeRate@SAMP**: Merge a DEV
+- **CU-86dwgrm5p_Paymet-batch-validations_ExchangeRate@SAMP**: Se añade el tipo de cambio para flujo sin parcialidades
+- **CU-86dwgrm5p_Paymet-batch-validations_ExchangeRate@SAMP**: Nueva validacion tipo de Cambio
+
+## 0.173.3 (2025-06-17)
+
+### Fix
+
+- se cambia el campo que se regresa al front, account_sap_final por account_sap
+
+## 0.173.2 (2025-06-17)
+
+### Fix
+
+- **correccion**: sessiones de shared customer
+
+## 0.173.1 (2025-06-17)
+
+### Fix
+
+- **sessiones**: referenciaS a las llaves foraneas
+
+## 0.173.0 (2025-06-17)
+
+### Feat
+
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se manda informacion de UUID para la forma y conepto de pago en las propuestas
+
+## 0.172.4 (2025-06-16)
+
+### Fix
+
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se corrige validacion de la referencia en la carga del excel
+
+## 0.172.3 (2025-06-16)
+
+### Fix
+
+- **se-agrega-nuevo-modulo**: request-integration para shared customers
+
+## 0.172.2 (2025-06-16)
+
+### Fix
+
+- se cambia regla en contratos en montos negativos para permitir facturar siempre y cuando se relacione una factura con el mismo contrato y relacion 04
+
+## 0.172.1 (2025-06-16)
+
+### Fix
+
+- se corrige obtencion de nombre de archivo batch que causa comportamiento inestable
+
+## 0.172.0 (2025-06-16)
+
+### Feat
+
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se agrega nuevo metodo para buscar la referencia sap correctamente
+
+### Fix
+
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se quita una libreria que ya no se usara
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se agrega nuevo requerimiento para la parte de descripcion del pago
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se agrega cambio para la parte de comparativa de ciertos caracteres en la referencia
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se agrega una libreria y se prueba con los diferentes casos de uso para la carga de excel
+
+## 0.171.8 (2025-06-13)
+
+### Fix
+
+- **correccion**: session manager
+- **se-añade-log**: numero de eventos
+
+## 0.171.7 (2025-06-13)
+
+### Fix
+
+- Related mount se devuelve en respuesta de validacion de parcialidades
+- Se agrega nombre de archivo batch a data recibida desde el front
+
+## 0.171.6 (2025-06-13)
+
+### Fix
+
+- **parametros**: segundo hilo
+- **quitar**: bandera
+- **estructura**: notificaciones
+- **envio-de-datos**: dominio de eventos
+
+## 0.171.5 (2025-06-13)
+
+### Fix
+
+- **CU-86dwgrm5p_Paymet-batch-validations_Domain@SAMP**: merge a dev
+
+## 0.171.4 (2025-06-13)
+
+### Fix
+
+- **CU-86dwgrm5p_Paymet-batch-validations_Domain@SAMP**: ajuste envio directo de dominio de evento
+
+## 0.171.3 (2025-06-12)
+
+### Fix
+
+- mandar UUID como String
+
+## 0.171.2 (2025-06-12)
+
+### Fix
+
+- **CU-86dwgrm5p_Paymet-batch-validations_New@SAMP**: Ajuste envio directo de domain-event en Pagos Batch
+
+## 0.171.1 (2025-06-12)
+
+### Fix
+
+- Mensaje de area obligatorio
+- Validar contrato con factura relacionada
+
+## 0.171.0 (2025-06-11)
+
+### Feat
+
+- validaciones en customer_account y customer_name_regimenfiscal
+
+### Refactor
+
+- object_status_id
+
+## 0.170.0 (2025-06-11)
+
+### Feat
+
+- customer_address_preference
+
+### Fix
+
+- espacio
+- espacio
+
+### Refactor
+
+- curtomer_name_preference
+
+## 0.169.4 (2025-06-11)
+
+### Fix
+
+- se corrige logica en forzado de cancelacion y revivir factura
+- se corrige error en el forzado de cancelacion y en el calculo de iva
+
+## 0.169.3 (2025-06-11)
+
+### Refactor
+
+- actualización de ds-protobus
+- version de ds-protobus
+
+## 0.169.2 (2025-06-10)
+
+### Fix
+
+- **valores-por-default**: paginado
+
+## 0.169.1 (2025-06-10)
+
+### Fix
+
+- **CU-86dwgrm5p_Paymet-batch-validations_New@SAMP**: Validaciones en Parcialidades
+
+## 0.169.0 (2025-06-10)
+
+### Feat
+
+- se valida customer address
+
+## 0.168.6 (2025-06-09)
+
+### Fix
+
+- se agrega validacion para que se libere el saldo de los contratos en relacionar cfdi solo con la relacion 04
+- se setea el total de la factura en el balance
+
+## 0.168.5 (2025-06-09)
+
+### Fix
+
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se corige la parte de la insercion del excel
+
+## 0.168.4 (2025-06-09)
+
+### Fix
+
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se corrige problema de que le concepto de pago no se esta agregando a la tabla payment
+
+## 0.168.3 (2025-06-09)
+
+### Fix
+
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se corrige problema para la asignacion de balance cuando entra un pago de SAP
+
+## 0.168.2 (2025-06-09)
+
+### Fix
+
+- el metod se encuentra funcionando, a la espera de nuevos cambios y validaciones
+
+## 0.168.1 (2025-06-09)
+
+### Fix
+
+- **se-añaden-validaciones**: catalogo vacio
+
+## 0.168.0 (2025-06-08)
+
+### Feat
+
+- Aplicacion de parcialidades
+
+### Fix
+
+- regreso de error de  validacion de cliente
+- mejoras en el paso de mensajes de error como respuesta
+
+## 0.167.2 (2025-06-07)
+
+### Fix
+
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se corrige valor en el envio del correo
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se corrige problema de los calores iguales en el excel
+
+## 0.167.1 (2025-06-07)
+
+### Fix
+
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se quita validcion de identified payment
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se corrige fecha en el correo de la fecha contable
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se agrea campo faltante en el correo de pagares
+
+## 0.167.0 (2025-06-06)
+
+### Feat
+
+- customer_address
+- espacio
+- espacio
+- actualización de templates
+- espacio
+
+### Fix
+
+- actualización del template
+
+## 0.166.2 (2025-06-06)
+
+### Fix
+
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se corrige fix de notificaciones
+
+## 0.166.1 (2025-06-06)
+
+### Fix
+
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: fix notificaciones
+
+## 0.166.0 (2025-06-06)
+
+### Feat
+
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se agrega nueva columna en el envio de correo
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se agrega nueva columna a la tabla de notificaciones
+
+### Fix
+
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se resuelve problema cuando se tienen mas de 1 registro en SAP con la misma informacion
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se corrige problema para la liberacion de memoria en el envio de notificaciones
+
+## 0.165.3 (2025-06-05)
+
+### Fix
+
+- **CU-86dwgrm5p_Paymet-batch-validations_New@SAMP**: Incides en busqueda de Pagos
+
+## 0.165.2 (2025-06-05)
+
+### Fix
+
+- recibir UUID de batch del front y cambio de protobus
+- correccion folios
+
+## 0.165.1 (2025-06-05)
+
+### Fix
+
+- **CU-86dwgrm5p_Paymet-batch-validations_New@SAMP**: Cambio de Consulta Pago existente
+
+## 0.165.0 (2025-06-05)
+
+### Feat
+
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se agrega validacion para que pasen correctamente la informacion a accounting
+
+## 0.164.0 (2025-06-05)
+
+### Feat
+
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se corrige problema con el formato de las fechas
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se corrige problema para agregar los pagos con referencia y cuenta bancaria mal
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se cambia la froma en como se llama el evento para cargar el excel
+
+### Fix
+
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se agrega cambio para temas de validacion del excel
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se corrige problema
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se resuelve conflicto con el excel
+
+## 0.163.1 (2025-06-05)
+
+### Fix
+
+- **CU-86dwgrm5p_Paymet-batch-validations_New@SAMP**: Fix fecha relacion pago-factura Pagos Batch
+
+## 0.163.0 (2025-06-04)
+
+### Feat
+
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se agregan los nuevos cambios para la parte de portal de pagos
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se agregan nuevas validaciones en las notificaciones y en el excel de portal de pagos
+
+## 0.162.18 (2025-06-04)
+
+### Fix
+
+- **CU-86dwgrm5p_Paymet-batch-validations_New@SAMP**: Exist_invoice con filtro de estación
+
+## 0.162.17 (2025-06-04)
+
+### Fix
+
+- **CU-86dwgrm5p_Paymet-batch-validations_New@SAMP**: Ajuste validacion de fecha Aplicada
+
+## 0.162.16 (2025-06-04)
+
+### Fix
+
+- **CU-86dwgrm5p_Paymet-batch-validations_New@SAMP**: Validacion RFC / fecha aplicaion / version protobus
+
+## 0.162.15 (2025-06-04)
+
+### Fix
+
+- **CU-86dwgrm5p_Paymet-batch-validations_New@SAMP**: Ajuste salida Aplicaicon Pagos Batch
+
+## 0.162.14 (2025-06-04)
+
+### Fix
+
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se corrige porblema cuando se tiene la misma informacion en la carga del archivo de excel
+
+## 0.162.13 (2025-06-04)
+
+### Fix
+
+- **evento**: para exponer los catalogoa al cliente
+
+## 0.162.12 (2025-06-03)
+
+### Fix
+
+- **CU-86dwgrm5p_Paymet-batch-validations_New@SAMP**: Salida de Evento nuevo pago en Pagos batch / Ajuste subtotales
+
+## 0.162.11 (2025-06-03)
+
+### Fix
+
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se agrega el cambio para agregar el balance a los nuevos pagos de SAP
+
+## 0.162.10 (2025-06-03)
+
+### Fix
+
+- correccion en descripcion y gasto financiero, son totalmento opcionales
+
+## 0.162.9 (2025-06-03)
+
+### Fix
+
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se agrega validacion para los balance 0 en portal de pagos
+
+## 0.162.8 (2025-06-03)
+
+### Fix
+
+- **CU-86dwgrm5p_Paymet-batch-validations_New@SAMP**: Ajuste salida Aplciacion pagos batch fechas y monto total a aplicar
+
+## 0.162.7 (2025-06-02)
+
+### Fix
+
+- Obtener RFC de razon social
+
+## 0.162.6 (2025-06-02)
+
+### Fix
+
+- correccion de monto por aplicar
+- correcciones para pagos parciales
+
+## 0.162.5 (2025-06-02)
+
+### Fix
+
+- se corrige la respuesta para mandar ok
+
+## 0.162.4 (2025-06-02)
+
+### Fix
+
+- correccion de tipo de datos en la salida
+- correccion de tipo de datos en la salida
+
+## 0.162.3 (2025-05-31)
+
+### Fix
+
+- se quita casteo en float e int
+
+## 0.162.2 (2025-05-30)
+
+### Fix
+
+- remove logs to generate new version
+
+## 0.162.1 (2025-05-30)
+
+### Fix
+
+- remove invoice created handler to avoid dynamodb errors by the moment
+
+## 0.162.0 (2025-05-30)
+
+### Feat
+
+- correcciones y reconocimiento y validacion de pagos parciales
+- Batch payments: aplicacion de pagos parciales
+- aplicacion batch: deteccion y validacion de parcialidades
+
+### Fix
+
+- mejoras en la validacion de pagos parciales
+- Los campos descripcion y gasto financiero son opcionales, pero se validaban
+
+## 0.161.1 (2025-05-30)
+
+### Fix
+
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se corrige el envio correcto de la forma de pago en el dominio de eventos cuyadno se recibe pago de SAP
+
+## 0.161.0 (2025-05-30)
+
+### Feat
+
+- merge develop into feature/external-payments
+- add event to migrate invoices to external payments
+- add customers length validation for customer user type
+- add user customer assign event
+- add event to assign customers to a user
+- add users customers relation get event
+- add external users stats and add full_name to listing query
+- add list customer event for external payments
+- espacio
+- add list external users event
+- add external status invoice
+- add external status invoice
+- add inv_object_status_id in invoices
+- add payment record and payment record invoice to bc out events
+- add created invoice handler to sync into dynamodb
+- add update payment record and sync into dynamo
+- add events for payment records
+- update protobus version
+- add payment records and payment record invoice models, repositories and create and updat events
+- sync invoice ext int event added
+- adicion de eventos y servicios para sincronizar invoice
+
+### Fix
+
+- merge dev into feature/external-payments
+- formatted folio typo
+- add active and inactive object status ids in customer query
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se corrige en back el nombre de los filtros mal nombrados
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se corrige la parte de la propuesta para la diferencia de montos
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se cambia el dato de short_name del concepto de pago para la actualizacion
+- invoice_balance
+- decimal
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se corrige la parte del mensaje de dominio de eventos de acountin
+- **CU-86dwgrm5p_Paymet-batch-validations@SAMP**: Nuevo metodo para validaciones generales pagos batch
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se agrega cambio para los mensajes de dominio de eventos
+- add pais and region to dynamo payload
+- resolve conflicts
+- remove dynamo keys from dynamo payload
+- solve insert query in dynamo in payment_records
+- fix session manager in payment_record_invoice repository and add payloads for payments ext events
+- prepare data before query resolution in external payments
+- updated action event name
+- updated action event name
+
+## 0.160.5 (2025-05-30)
+
+### Fix
+
+- salida a accounting
+- salida a accounting
+- se aplica impuestos locales y globales
+- se mapea nodo de electronic postmark y body en el xml
+- se mapea nodo de electronic postmark y body en el xml
+- se agrega nodo de retenciones en el header
+- se agrega nodo de relacionar cfdi en el header del xml
+- se agrega nodo addenda en el header del xml
+- se agrega estrategia de importe trasladado
+- se agrega trasladado en el header del xml
+- se crea collection features para activar y desactivar features en diferentes ambientes
+- avances de refactorizacion
+- se agrega la funcion para crear el objeto cfdi_relationship
+- se crea funcion en builder para crear objetos de addendas, contratos, cuenta terceros, plan de vuelo sansa
+- mapeo de cuenta tercero
+- avance refactorizacion
+- se agrega repositorio generico
+- avance de refactorizacion, se agrega estrategias para los calculos de impuestos, builders para los diferentes tipos de facturas
+- se elimina funcion sin utilizar
+
+## 0.160.4 (2025-05-28)
+
+### Fix
+
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se agrega el concepto de pago para cuando entra un archivo de sap y se asocia conun cliente de portal de pagos
+
+## 0.160.3 (2025-05-28)
+
+### Fix
+
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se corrige problema al recibir pagos de SAP
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se corrige problema en la propuesta cuando se selecciona un criterio de apliacacion
+
+## 0.160.2 (2025-05-27)
+
+### Fix
+
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se corrige tema de redondeo en las facturas para su propuesta
+
+## 0.160.1 (2025-05-27)
+
+### Fix
+
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se corrigen problemas con fechas en 1 a 1 y en la propuesta de 1 a N
+
+## 0.160.0 (2025-05-27)
+
+### Feat
+
+- borrado con checklist
+
+## 0.159.0 (2025-05-27)
+
+### Feat
+
+- activación del cliente
+- Activación de cliente
+
+### Fix
+
+- espacio
+- espacio
+
+## 0.158.7 (2025-05-27)
+
+### Fix
+
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se agrega correccion
+
+## 0.158.6 (2025-05-27)
+
+### Fix
+
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se corrige problema con forma de pago y concepto de pago
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se agrega correccion en el envio de forma de pago y consulta en cat_concept_payment
+
+## 0.158.5 (2025-05-26)
+
+### Fix
+
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se corrige la parte del envio para el concepto de pago y dorma de pago en la carga del excel
+
+## 0.158.4 (2025-05-23)
+
+### Fix
+
+- Validar cuenta predial
+
+## 0.158.3 (2025-05-23)
+
+### Refactor
+
+- borrar duplicados
+- key
+- anidación
+
+## 0.158.2 (2025-05-22)
+
+### Fix
+
+- Se quita referencia al paquete setuptools y se actualiza el archivo Dockfile con refencia a una nueva imagen base
+
+## 0.158.1 (2025-05-21)
+
+### Fix
+
+- Validar cuenta predial
+
+## 0.158.0 (2025-05-21)
+
+### Feat
+
+- comentarios
+- notificaciones delete pagares
+- actualización de pagaré
+- notificación creación de pagaré
+
+## 0.157.5 (2025-05-20)
+
+### Fix
+
+- actualizacion de ds-ptotobus
+- correccion de evento de pagos batch
+
+## 0.157.4 (2025-05-19)
+
+### Fix
+
+- correcciones aplicacion batch
+- **CU-86dwgrm5p_Paymet-batch-validations@SAMP**: Actualizacion version de prorobus 4.78.2
+- **CU-86dwgrm5p_Paymet-batch-validations@SAMP**: Aplicacion y Validaciones Pagos batch
+- **CU-86dwgrm5p_Paymet-batch-validations@SAMP**: Cambio de Evento Aplicacion de Pago
+- **CU-86dwgrm5p_Paymet-batch-validations@SAMP**: Ajuste RFC y Validacion Aplicacion Pago
+
+## 0.157.3 (2025-05-19)
+
+### Fix
+
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se corrige problema con el balance en la aplicacion de pago a factura
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se corrige el problema del tipo de cambio en el balance de la aplicacion pago factura
+
+## 0.157.2 (2025-05-15)
+
+### Fix
+
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se agrega cambio en la asociacion con el cliente para que se agregue el valor del saldo
+
+## 0.157.1 (2025-05-14)
+
+### Fix
+
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se retorna peticion para validar que se haya asociado cliente en Pagos SAP en la carga del exel
+
+## 0.157.0 (2025-05-14)
+
+### Feat
+
+- value
+- objeto del content
+- correo de aplicación de pago
+
+### Fix
+
+- espacio
+- espacio
+- find_by
+
+## 0.156.17 (2025-05-14)
+
+### Fix
+
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se agrega condicion en el filtrado por compañias para el caso 1/1
+
+## 0.156.16 (2025-05-14)
+
+### Fix
+
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se redondean los valores de las facturas
+
+## 0.156.15 (2025-05-13)
+
+### Fix
+
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se agrega una correccion en las decimales de la propouesta para pagos
+
+## 0.156.14 (2025-05-13)
+
+### Fix
+
+- val;idacion de metodo de pago con rfc extranjero y forma de pago 99
+
+## 0.156.13 (2025-05-13)
+
+### Fix
+
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se valida la consulta de montos tanto en 1/1 y 1/n
+
+## 0.156.12 (2025-05-13)
+
+### Fix
+
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se actualiza el cambio para la diferencias de montos entre pago y facturas
+
+## 0.156.11 (2025-05-12)
+
+### Fix
+
+- se cambian los datos a string en la slida del worker para evitar problemas de precision
+
+## 0.156.10 (2025-05-12)
+
+### Fix
+
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se agra cambio para la parte de la consulta de la informaion para propuesta de pagos y facturas
+
+## 0.156.9 (2025-05-09)
+
+### Fix
+
+- correccion de redonde en balance de factura
+
+## 0.156.8 (2025-05-08)
+
+### Fix
+
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se corrige problema para listar las propuestas en los pagos
+
+## 0.156.7 (2025-05-08)
+
+### Fix
+
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se quitan algunos comentarios
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se corrige la propusta de portal de pagos
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se corrige la insercion de forma de pago y concepto de pago
+
+## 0.156.6 (2025-05-08)
+
+### Fix
+
+- **CU-86dwgrm5p_Paymet-batch-validations@SAMP**: Cambio version de protobus
+- **CU-86dwgrm5p_Paymet-batch-validations@SAMP**: Actualizacion validacion basica / regreso de info Pago, Factura
+
+## 0.156.5 (2025-05-07)
+
+### Fix
+
+- **CU-86dwczjcw-Portal-Pagos-JoseErnestoSamano**: Se corrige problema al cargar archivo de excel
+
+## 0.156.4 (2025-05-06)
+
+### Fix
+
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se corrige en back el nombre de los filtros mal nombrados
+
+## 0.156.3 (2025-05-06)
+
+### Fix
+
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se corrige la parte de la propuesta para la diferencia de montos
+
+## 0.156.2 (2025-05-06)
+
+### Fix
+
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se cambia el dato de short_name del concepto de pago para la actualizacion
+
+## 0.156.1 (2025-05-05)
+
+### Fix
+
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se corrige la parte del mensaje de dominio de eventos de acountin
+
+## 0.156.0 (2025-05-05)
+
+### Feat
+
+- espacio
+
+### Fix
+
+- invoice_balance
+- decimal
+
+## 0.155.5 (2025-05-05)
+
+### Fix
+
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se agrega cambio para los mensajes de dominio de eventos
+
+## 0.155.4 (2025-05-02)
+
+### Fix
+
+- **CU-86dwgrm5p_Paymet-batch-validations@SAMP**: Nuevo metodo para validaciones generales pagos batch
+
+## 0.155.3 (2025-04-30)
+
+### Fix
+
+- Quitar campos de customer_integration
+- Quitar campos de customer_integration
+
+## 0.155.2 (2025-04-30)
+
+### Fix
+
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se agrega validacion en la carga del archivo de excel para forma de pago y concepto de pago
+
+## 0.155.1 (2025-04-30)
+
+## 0.155.0 (2025-04-29)
+
+### Feat
+
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se agrega nuevo evento y se agregan columnas para la insercion de informacion del archivo de excel
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se agrega nuevo evento y se agrega la parte de forma de pago y concepto de pago en la carga del excel
+
+### Fix
+
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se agrega nueva version de protobus
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se agrega short_name de la moneda den la propuesta de 1/N
+
+## 0.154.12 (2025-04-28)
+
+### Fix
+
+- seleccionar razon social y direccion preferentes del cliente
+- Elegir direccion preferente de cliente
+
+## 0.154.11 (2025-04-25)
+
+### Fix
+
+- **CU-86dwfp6qb_Edit-Promisory_note@SAMP**: cambio de UUIDS a str en validacion del monto anterior
+
+## 0.154.10 (2025-04-25)
+
+### Fix
+
+- **CU-86dwfp6qb_Edit-Promisory_note@SAMP**: Fix Edicion de pagares, refactorizacion de función
+
+## 0.154.9 (2025-04-23)
+
+### Fix
+
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se regresa el filtrado por comañia a un a version estable
+
+## 0.154.8 (2025-04-23)
+
+### Fix
+
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se agrega cambio para 1/1 filtrar por compañia con el mismo cliente tanto en la factura como en el pago
+
+## 0.154.7 (2025-04-23)
+
+### Fix
+
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se ordena la propuesta para los pagos mas antiguos a los mas recientes
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se agrega cambio para mostrar shortname de la moneda
+
+## 0.154.6 (2025-04-22)
+
+### Fix
+
+- **CU-86dwfp6qb_Edit-Promisory_note@SAMP**: Fix invoice_promissory_note actualizacion de info cambio a Decimal
+
+## 0.154.5 (2025-04-22)
+
+### Fix
+
+- **CU-86dwfp6qb_Edit-Promisory_note@SAMP**: Fix sobregiro edicion pagares
+
+## 0.154.4 (2025-04-22)
+
+### Fix
+
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se agrega a la propuesta de pagos los pagos parcial menta aplicados
+
+## 0.154.3 (2025-04-21)
+
+### Fix
+
+- buscar cliente con CP
+- truncar descuento en detalles
+
+## 0.154.2 (2025-04-15)
+
+### Fix
+
+- se regresa el name del cliente para el datagrid
+
+## 0.154.1 (2025-04-15)
+
+### Fix
+
+- revert de los cambios del log c8548067a16396948cba7c45e6c0774b1f46fed8
+
+## 0.154.0 (2025-04-12)
+
+### Feat
+
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se agrega un nuevo evento y unos cambios para la comuncacion con la parte de integracion
+
+### Fix
+
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se sube cambio en la parte de la propuesta para validar por UUID en el criterio de aplicacion
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se resuelven conflictos con el merge de dev
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se corrige cambio en la peticion del worker
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se corrige problema con la paginacion
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se agrega nuevo evento, se agrega evento de salida en ewl evento de insercion del excel
+
+## 0.153.21 (2025-04-12)
+
+### Fix
+
+- se agrega paginacion parala consulta de pagares
+
+## 0.153.20 (2025-04-11)
+
+### Fix
+
+- **CU-86dwfp6qb_Edit-Invoice-Promissory_Note_SAMP**: cambio de fecha consulta aplicacion pagares
+- **CU-86dwfp6qb_Edit-Invoice-Promissory_Note_SAMP**: Ajuste envio notificaciones / calculo saldo pagare
+
+## 0.153.19 (2025-04-10)
+
+### Fix
+
+- **CU-86dwfp6qb_Edit-Invoice-Promissory_Note_SAMP**: Ajuste edicion de Invoice_Promissory_notes
+
+## 0.153.18 (2025-04-09)
+
+### Fix
+
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se agrega y corrige el cambio pare el evento de disassosiate
+
+## 0.153.17 (2025-04-08)
+
+### Fix
+
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se agrega el formato correcto para los logger y se corige un problema en la sesasociacion con el pago
+
+## 0.153.16 (2025-04-08)
+
+### Fix
+
+- **espacio**: se quita el espacio
+- **print**: se quita el print
+- **fecha-final**: Se mejora el código del filtro para buscar con la fecha final en las facturas que se relacionan con notas de crédito
+
+## 0.153.15 (2025-04-08)
+
+### Fix
+
+- **CU-86dvu001w-Bugs-Trackings-JoseErnestoSamano**: Se agregan unas columnas en la informacion de envio por correo
+
 ## 0.153.14 (2025-04-08)
 
 ### Fix

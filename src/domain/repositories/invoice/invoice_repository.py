@@ -5,7 +5,8 @@ from result import Err, Ok
 from datetime import datetime
 from sqlalchemy import update
 from sqlmodel import and_, select, func, String, literal, extract, case, MetaData
-from sqlalchemy.orm import aliased
+from sqlalchemy.orm import aliased, selectinload
+from domain.entities.customers.customer_address import CustomerAddress
 from sqlalchemy import Table, MetaData, case, cast, String, extract, literal, update
 from domain.entities.addendas.addendas import RegistersAddendasDetails, RegistersAddendasHeaders
 from domain.entities.customers.shared_customers import SharedCustomers
@@ -26,13 +27,14 @@ from domain.entities.customers.customer_names import CustomerNames
 from domain.entities.invoice.flight_plan import FlightPlan
 from domain.utils.responses import PaginationTest
 from domain.utils.rounder import to_decimal_with_two_places
+from infrastructure.session_manager import SessionManager
 
 from ..base_repository import BaseRepository
 from domain.entities.filter import FilterBilling, FilterBillingCreditNotes
 from domain.entities.models import PaymentInvoice
 from domain.entities.credit.credit import CreditNote
 from domain.entities.companies.company import Company
-from domain.utils.constants import TZ
+from domain.utils.constants import TZ, CatTipoRelacionSat
 from domain.entities.invoice.invoices import Invoices
 from domain.utils.response_message import ErrorMessage
 from domain.entities.catalogs.cat_taxes import CatTaxes
@@ -81,6 +83,8 @@ from domain.entities.catalogs.cat_invoicing_types import CatInvoicingTypes
 from domain.entities.catalogs.cat_invoice_subcategories import CatInvoiceSubTypes
 from domain.entities.catalogs.cat_invoice_operation_class import CatInvoiceOperationClass
 from domain.entities.catalogs.cat_payment_invoice import CatPaymentInvoice
+from domain.entities.invoice.invoices import Invoices
+from domain.entities.invoice.invoice_request import InvoiceRequest
 from domain.entities.customers.shared_customers import SharedCustomers
 from domain.entities.invoice.receivable_classes import ReceivableClasses
 from domain.entities.companies.subsidiary import Subsidiaries
@@ -140,8 +144,6 @@ class  InvoiceRepository(BaseRepository):
             "is_forced_cancellable": is_pending_payment or str(invoice.object_status_id) == Facturas.ENV_CANCELACION.value or invoice.stamped_error,
             "is_uncollectible": is_uncollectible
         }
-
-
         return Ok(res)
 
 
@@ -195,6 +197,15 @@ class  InvoiceRepository(BaseRepository):
         }
 
         return Ok(res)
+    
+    def get_all_invoice_services(self, process_type):
+        process_data= self.session.session.exec(
+            select(InvoiceRequest).where(InvoiceRequest.process_type == process_type)
+        ).all()
+        invoice_ids = list({item.invoice_id for item in process_data if item.invoice_id})
+        if not invoice_ids:
+            return []
+        return invoice_ids
 
 
     def insert(self, data_entity):
@@ -424,7 +435,7 @@ class  InvoiceRepository(BaseRepository):
                     "fix_data", func.json_build_object(
                         "customer", func.json_build_object(
                             "customer_id", InvoiceFixData.customer_id,
-                            "customer_name", CustomerNames.customer_name,
+                            "customer_name", CustomerNames.name,
                             "account_sap", InvoiceFixData.cie_sap,
                             "city", InvoiceFixData.borough,
                             "country", InvoiceFixData.country,
@@ -477,7 +488,7 @@ class  InvoiceRepository(BaseRepository):
                         # Información de customer names
                         "customer_names", func.json_build_object(
                             "customer_name_id", InvoiceFixData.customer_name_id,
-                            "name", CustomerNames.customer_name,
+                            "name", CustomerNames.name,
                             "rfc", CustomerNames.rfc
                         ),
 
@@ -503,7 +514,7 @@ class  InvoiceRepository(BaseRepository):
                         "cat_invoicing_types", func.json_build_object(
                             "cat_invoice_type_id", InvoiceClassification.cat_invoice_type_id,
                             "name", CatInvoicingTypes.name,
-                            "short_name", CatInvoicingTypes.short_name,
+                            "short_name", CatInvoicingTypes.short_name, #short_name
                             "long_name", CatInvoicingTypes.long_name
                         ).label("cat_invoicing_types"),
                         "cat_invoice_subtypes", func.json_build_object(
@@ -659,8 +670,7 @@ class  InvoiceRepository(BaseRepository):
         )
         currInvoice = self.session_manager.session.exec(queryInvoices).one()
         currInvoice.cost_center = updatedInvoice.cost_center
-        timezone = "America/Mexico_City"
-        currInvoice.updated_at = pendulum.now(timezone)
+        currInvoice.updated_at = pendulum.now(tz=TZ)
 
         for detail_data in updatedDetails:
             queryDetails = select(InvoiceDetails).where(
@@ -668,8 +678,7 @@ class  InvoiceRepository(BaseRepository):
             )
             currDetail = self.session_manager.session.exec(queryDetails).one()
             currDetail.cost_center = detail_data.cost_center
-            timezone = "America/Mexico_City"
-            currDetail.updated_at = pendulum.now(timezone)
+            currDetail.updated_at = pendulum.now(tz=TZ)
             self.session_manager.session.merge(currDetail)
 
         queryClassification = select(InvoiceClassification).where(
@@ -690,8 +699,7 @@ class  InvoiceRepository(BaseRepository):
         currClassification.cat_invoice_operation_class_id = (
             updatedClassification.cat_invoice_operation_class_id
         )
-        timezone = "America/Mexico_City"
-        currClassification.updated_at = pendulum.now(timezone)
+        currClassification.updated_at = pendulum.now(tz=TZ)
 
         self.session_manager.session.merge(currClassification)
         self.session_manager.session.commit()
@@ -719,280 +727,21 @@ class  InvoiceRepository(BaseRepository):
         return results
 
     def get_invoices_by_filters(self, filters: FilterBilling):
-        RelatedFixData = aliased(InvoiceFixData)
-        query = (
-            select(
-                Invoices.invoice_id,
-                Invoices.date_invoice,
-                Invoices.iva_amount,
-                Invoices.iva_amount_withheld,
-                Invoices.ieps_amount,
-                Invoices.discount,
-                Invoices.exchange_rate,
-                Invoices.payment_condition,
-                Invoices.observations,
-                Invoices.folio,
-                Invoices.is_electronic,
-                Invoices.total,
-                Invoices.subtotal,
-                Invoices.cost_center,
-                Invoices.date_cancel,
-                Invoices.amount_retained,
-                Invoices.receivable_class_id,
-                InvoiceFixData.name.label("customer"),
-                func.string_agg(Contract.short_name, ", ").label(
-                    "contracts"
-                ),  # Concatenar contratos separados por coma
-                CustomerNames.customer_name,
-                InvoiceFixData.short_name,
-                InvoiceFixData.customer_id,
-                InvoiceFixData.rfc,
-                InvoiceFixData.cp,
-                InvoiceFixData.domicilio,
-                InvoiceFixData.formatted_folio,
-                ObjectStatus.object_status_id,
-                CatStatus.name.label("status"),
-                CatMonedaSat.name.label("currency"),
-                CatMonedaSat.short_name.label("cat_moneda_sat"),
-                Invoices.company_id,
-                Company.issuing_company_id,
-                Company.name.label("company"),
-                Company.zip_code,
-                CatMetodoPagoSat.short_name.label("metodo_pago"),
-                CatMetodoPagoSat.metodopago_sat,
-                CatFormaPagoSat.name.label("forma_pago"),
-                CatFormaPagoSat.formapago_sat,
-                CatRegimenfiscalSat.name.label("regimen_fiscal"),
-                CatRegimenfiscalSat.regimenfiscal_sat,
-                ElectronicPostmark.document_name,
-                func.upper(func.cast(ElectronicPostmark.uuid_postmark, String)).label("uuid_postmark"),
-                ElectronicPostmark.tracking_folio,
-                ElectronicPostmark.error,
-                ElectronicPostmark.postmark_date,
-                func.concat(
-                    CatPaymentInvoice.long_name,
-                    literal('/'), 
-                    CatInvoicingTypes.long_name,
-                    literal('/'), 
-                    CatInvoiceSubTypes.long_name,
-                    literal('/'), 
-                    CatInvoiceOperationClass.long_name
-                ).label('inv_classification'),
-                func.concat(
-                    func.string_agg(RelatedFixData.formatted_folio, "/"),
-                    literal('/'), 
-                    func.string_agg(CreditNoteFixedData.formatted_folio, "/")
-                ).label("cfdis_related"),
-                case(
-                (
-                    and_(
-                        ElectronicPostmark.uuid_postmark.is_(None),
-                        Invoices.object_status_id.notin_([Facturas.CANCELADO.value, Facturas.ENV_CANCELACION.value])
-                    ),
-                    True,
-                ),
-                else_=False,
-            ).label('view_xml'),
-            func.count(CreditNoteInvoice.credit_note_invoice_id).label("credit_note_count"),
-            func.count(PaymentInvoice.invoice_id).label("payment_count"),
-            case((
-                and_(
-                        InvoiceFixData.formatted_folio != None
-                    ),
-                    True,
-                ), else_=False
-            ).label("is_stamped"),
-            case(
-                (
-                    and_(
-                        ElectronicPostmark.operation_type == "ALTA",
-                        ElectronicPostmark.error != None,
-                        ElectronicPostmark.uuid_postmark == None
-                    ),
-                    True,
-                ),
-                else_=False,
-            ).label('stamped_error'),
-            )
-            .join(InvoiceFixData, Invoices.invoice_id == InvoiceFixData.invoice_id)
-            .join(Company, Invoices.company_id == Company.company_id)
-            .join(CatTaxes, Invoices.iva_cat_taxes_id == CatTaxes.cat_tax_id)
-            .join(
-                CatMonedaSat,
-                Invoices.cat_moneda_sat_id == CatMonedaSat.cat_moneda_sat_id,
-            )
-            .join(
-                CatMetodoPagoSat,
-                Invoices.cat_metodopago_sat_id
-                == CatMetodoPagoSat.cat_metodopago_sat_id,
-            )
-            .join(
-                CatFormaPagoSat,
-                Invoices.cat_formapago_sat_id == CatFormaPagoSat.cat_formapago_sat_id,
-                isouter=True,
-            )
-            .join(
-                ObjectStatus, Invoices.object_status_id == ObjectStatus.object_status_id
-            )
-            .join(CatStatus, ObjectStatus.cat_status_id == CatStatus.cat_status_id)
-            .join(
-                CustomerNames,
-                InvoiceFixData.customer_name_id == CustomerNames.customer_name_id,
-            )
-            .join(
-                ContractsInvoice,
-                ContractsInvoice.invoice_id == Invoices.invoice_id,
-                isouter=True,
-            )
-            .join(
-                Contract,
-                Contract.contract_id == ContractsInvoice.contract_id,
-                isouter=True,
-            )
-            .join(
-                ElectronicPostmark,
-                Invoices.invoice_id == ElectronicPostmark.cfdi_id,
-                isouter=True
-            )
-            .join(
-                CatRegimenfiscalSat,
-                InvoiceFixData.cat_regimenfiscal_sat_id
-                == CatRegimenfiscalSat.cat_regimenfiscal_sat_id,
-            )
-            .join(
-                InvoiceClassification,
-                InvoiceClassification.invoice_id == Invoices.invoice_id,
-            ).join(
-                CatInvoicingTypes,
-                CatInvoicingTypes.cat_invoice_type_id == InvoiceClassification.cat_invoice_type_id,
-                isouter=True
-            ).join(
-                CatInvoiceSubTypes,
-                CatInvoiceSubTypes.cat_invoice_subcategory_id == InvoiceClassification.cat_invoice_subcategory_id,
-                isouter=True
-            ).join(
-                CatInvoiceOperationClass,
-                CatInvoiceOperationClass.cat_invoice_operation_class_id == InvoiceClassification.cat_invoice_operation_class_id,
-                isouter=True
-            ).join(
-                CatPaymentInvoice,
-                CatPaymentInvoice.cat_payment_invoice_id == InvoiceClassification.cat_payment_invoice_id,
-                isouter=True
-            )
-            .join(
-                CfdisRelationship,
-                CfdisRelationship.document_id == Invoices.invoice_id,
-                isouter=True
-            ).join(
-                RelatedFixData,
-                CfdisRelationship.related_document_id == RelatedFixData.invoice_id,
-                isouter=True
-            ).join(
-                CreditNoteInvoice,
-                CreditNoteInvoice.invoice_id == Invoices.invoice_id,
-                isouter=True
-            ).join(
-                CreditNoteFixedData,
-                CreditNoteFixedData.credit_note_id == CreditNoteInvoice.credit_note_id,
-                isouter=True
-            ).join(PaymentInvoice, PaymentInvoice.invoice_id == Invoices.invoice_id, isouter=True)
-            .group_by(
-                Invoices.invoice_id,
-                InvoiceFixData.invoice_fixed_data_id,
-                CustomerNames.customer_name,
-                CatStatus.name,
-                CatMonedaSat.name,
-                CatMonedaSat.short_name,
-                Company.company_id,
-                CatMetodoPagoSat.cat_metodopago_sat_id,
-                CatFormaPagoSat.cat_formapago_sat_id,
-                ElectronicPostmark.electronic_postmark_id,
-                CatRegimenfiscalSat.cat_regimenfiscal_sat_id,
-                ObjectStatus.object_status_id,
-                InvoiceClassification.invoice_id,
-                CatInvoicingTypes.long_name,
-                CatInvoiceSubTypes.long_name,
-                CatInvoiceOperationClass.long_name,
-                CatPaymentInvoice.long_name,
-            )
-        )
-        query = query.where(ElectronicPostmark.object_status_id == Generico.ACTIVO.value)
-        if filters.company_ids:
-            query = query.where(Invoices.company_id.in_(filters.company_ids))
-        if filters.object_status_ids:
-            query = query.where(
-                Invoices.object_status_id.in_(filters.object_status_ids)
-            )
-        if filters.customers_ids:
-            query = query.where(Invoices.customer_id.in_(filters.customers_ids))
-        if filters.contract_invoice_short:
-            query = query.where(func.upper(Contract.short_name).like(f"%{filters.contract_invoice_short.upper()}%")) 
-        if filters.customer_integration_ids:
-            query = query.where(InvoiceFixData.customer_integration_id.in_(filters.customer_integration_ids))
-        if filters.coin_ids:
-            query = query.where(Invoices.cat_moneda_sat_id.in_(filters.coin_ids))
-        if filters.cat_invoices_types_ids:
-            query = query.where(InvoiceClassification.cat_invoice_type_id.in_(filters.cat_invoices_types_ids))
-        # Convierte las fechas sólo si están presentes en los filtros
-        date_init = datetime.strptime(filters.date_init, "%d/%m/%Y").date() if filters.date_init else None
-        date_end = datetime.strptime(filters.date_end, "%d/%m/%Y").date() if filters.date_end else None
-
-        if date_init or date_end:
-            if date_end:
-                query = query.where(func.date(Invoices.date_invoice).between(date_init, date_end))
-            else:
-                query = query.where(func.date(Invoices.date_invoice) >= date_init)
-
-        if filters.folio_interface_init and filters.folio_interface_end:
-                    query = query.where(
-                        ElectronicPostmark.tracking_folio.between(
-                            filters.folio_interface_init, filters.folio_interface_end
-                        )
-                    )
-        if filters.folio_invoice_init and filters.folio_invoice_end:
-                    query = query.where(
-                        Invoices.folio.between(
-                            filters.folio_invoice_init, filters.folio_invoice_end
-                        )
-                    )
-        if filters.amount_init and filters.amount_end:
-            query = query.where(
-                Invoices.total.between(filters.amount_init, filters.amount_end)
-            )
-
-        if filters.uuid_postmark:
-            query = query.where(
-                ElectronicPostmark.uuid_postmark == filters.uuid_postmark
-            )
-
-        pagination = PaginationTest(
-            session=self.session.session,
-            query=query,
-            page=int(filters.page),
-            per_page=int(filters.max_rows),
-        )
-
-        invoices_with_cancellation_status = []
-        for invoice in pagination.items:
-            cancellation_status = self.check_invoice_status(invoice)
-            invoice_data = invoice._asdict()
-
-            invoice_data.update(cancellation_status.unwrap())
-
-            invoices_with_cancellation_status.append(invoice_data)
-
-        return {
-            "total_records": pagination.total_records,
-            "page": pagination.page,
-            "per_page": pagination.per_page,
-            "total_pages": pagination.total_pages,
-            "next_page": pagination.next_page,
-            "prev_page": pagination.prev_page,
-            "has_next": pagination.has_next,
-            "has_prev": pagination.has_prev,
-            "data": invoices_with_cancellation_status,
-        }
-
+        """
+        Obtiene facturas filtradas con paginación.
+        """
+        # Construir consulta base
+        query = self._build_base_invoice_query()
+        
+        # Aplicar filtros
+        query = self._apply_invoice_filters(query, filters)
+        
+        # Manejar filtros especiales
+        query = self._handle_special_filters(query, filters)
+        
+        # Ejecutar paginación
+        return self._execute_paginated_query(query, filters)
+   
     def get_invoices_for_credit_notes(self, filter: FilterBillingCreditNotes):
         CatTaxesIva = aliased(CatTaxes, name="cat_taxes_iva")
         CatTaxesIeps = aliased(CatTaxes, name="cat_taxes_ieps")
@@ -1032,6 +781,7 @@ class  InvoiceRepository(BaseRepository):
                 Invoices.cat_invoice_outer_id_id,
                 Invoices.type_retained,
                 Invoices.amount_retained,
+                Contract.short_name.label("contrato"),
                 Customers.short_name,
                 CatMonedaSat.short_name.label("cat_moneda_sat_name"),
                 CatTaxesIva.tax_number.label("iva_number"),
@@ -1052,6 +802,8 @@ class  InvoiceRepository(BaseRepository):
                 Invoices.invoice_id == ElectronicPostmark.cfdi_id, 
                 isouter=True
             )
+            .outerjoin(ContractsInvoice, Invoices.invoice_id == ContractsInvoice.invoice_id)
+            .outerjoin(Contract, ContractsInvoice.contract_id == Contract.contract_id)
             .where(
                 ElectronicPostmark.operation_type == "ALTA",
                 ElectronicPostmark.uuid_postmark != None,
@@ -1070,11 +822,8 @@ class  InvoiceRepository(BaseRepository):
         if filter.date_init:
             date_init = datetime.strptime(filter.date_init, "%d/%m/%Y")
             query = query.where(Invoices.date_invoice >= date_init)
-
         if filter.date_end:
-            date_end = datetime.strptime(
-                filter.date_end + " 23:59:59.999999-0600", "%d/%m/%Y %H:%M:%S.%f%z"
-            )
+            date_end = datetime.strptime(filter.date_end, "%d/%m/%Y") 
             query = query.where(Invoices.date_invoice <= date_end)
         if filter.company_id is not None:
             query = query.where(Invoices.company_id == filter.company_id)
@@ -1082,6 +831,8 @@ class  InvoiceRepository(BaseRepository):
             query = query.where(Invoices.customer_id == filter.customer_id)
         if filter.customer_integration_id:
             query = query.where(InvoiceFixData.customer_integration_id == filter.customer_integration_id)
+        if filter.subsidiary_id is not None:
+            query = query.where(Invoices.subsidiary_id == filter.subsidiary_id)
         
         per_page = int(filter.page_size) if filter.page_size > 0 else 40
         page = int(filter.page) if filter.page > 0 else 1
@@ -1317,7 +1068,8 @@ class  InvoiceRepository(BaseRepository):
     def invoice_update_by_postmark(self, cfdi_id, folio, user, operation_type, date_cancel):
         table = Invoices
         query_builder = QueryBuilder(table)
-        query_builder.add_select_columns(Invoices.invoice_id, Invoices)
+        query_builder.add_join(CfdisRelationship, Invoices.invoice_id == CfdisRelationship.related_document_id, is_outer=True)
+        query_builder.add_select_columns(Invoices.invoice_id, CfdisRelationship.document_id, CfdisRelationship.related_document_id, CfdisRelationship.cat_tiporelacion_sat_id)
 
         query_builder.add_condition_if_present(Invoices.invoice_id, cfdi_id)
         query = query_builder.build()
@@ -1329,11 +1081,18 @@ class  InvoiceRepository(BaseRepository):
             )
             invoice_id = invoice_result["invoice_id"]
             if invoice_instance:
+                # validar si invoice_id tiene relacion en cfdi_relationship y si el catmotivo es 04 es cancelado por sustitucion
+                is_cancelled_by_substitution = str(invoice_result["cat_tiporelacion_sat_id"]) == CatTipoRelacionSat.REPLACE_CFDI_04.value
                 invoice_instance.folio = folio
                 invoice_instance.updated_at = pendulum.now(tz=TZ)
                 invoice_instance.updated_by = user
-                invoice_instance.object_status_id = (Facturas.CANCELADO.value if operation_type == "BAJA" 
-                                                     else Facturas.PENDIENTE_DE_PAGO.value)
+                if is_cancelled_by_substitution:
+                    invoice_instance.object_status_id = Facturas.CANCELADA_POR_SUSTITUCION.value
+                elif operation_type == "BAJA" and not is_cancelled_by_substitution:
+                    invoice_instance.object_status_id = Facturas.CANCELADO.value
+                else:
+                    invoice_instance.object_status_id = Facturas.PENDIENTE_DE_PAGO.value
+                
                 if operation_type == "BAJA":
                     invoice_instance.date_cancel = pendulum.parse(date_cancel)
 
@@ -1713,6 +1472,364 @@ class  InvoiceRepository(BaseRepository):
         self.session_manager.session.execute(query)
         self.session_manager.session.flush()
 
+    def update_external_invoice(self, invoice_id, invoice_data):
+        try:    
+            query = update(Invoices).where(Invoices.invoice_id == invoice_id).values(**invoice_data)
+
+            result = self.session_manager.session.execute(query)
+            self.session_manager.session.flush()
+            
+            return result
+        
+        except Exception as e:
+            logger.error(f"\nError updating invoice from external payments event: {str(e)}\n")
+            return {"error": str(e)}
+
+    def get_invoice_sync_data(self, invoice_id) -> dict | None:
+        invoice = self._fetch_invoice_with_relations(invoice_id)
+        
+        if invoice is None:
+            return None
+
+        data = self._build_invoice_sync_data(invoice)
+        return data
+    
+    def _fetch_invoice_with_relations(self, invoice_id):
+        """Fetch invoice with all required relationships loaded."""
+        return self.session_manager.session.exec(
+            select(Invoices)
+            .where(Invoices.invoice_id == invoice_id)
+            .options(
+                selectinload(Invoices.link_invoices_detail),
+                selectinload(Invoices.link_invoices_fix_data)
+                    .selectinload(InvoiceFixData.customer_address)
+                    .selectinload(CustomerAddress.link_region),
+                selectinload(Invoices.link_invoices_fix_data)
+                    .selectinload(InvoiceFixData.customer_address)
+                    .selectinload(CustomerAddress.link_country),
+                selectinload(Invoices.link_invoices_fix_data)
+                    .selectinload(InvoiceFixData.customer_names),
+                selectinload(Invoices.customer).selectinload(Customers.link_customer_name),
+                selectinload(Invoices.company),
+                selectinload(Invoices.status).selectinload(ObjectStatus.cat_status),
+                selectinload(Invoices.cat_moneda_sat),
+                selectinload(Invoices.subsidiary),
+                selectinload(Invoices.cat_tax),
+            )
+        ).first()
+    
+    def _build_invoice_sync_data(self, invoice) -> dict:
+        """Build complete invoice sync data from invoice entity."""
+        data = invoice.model_dump()
+        
+        # Add invoice details
+        data["invoice_details"] = [d.model_dump() for d in invoice.link_invoices_detail or []]
+        
+        # Add related data
+        data.update(self._extract_invoice_related_data(invoice))
+        data.update(self._extract_customer_address_data(invoice))
+        
+        return data
+    
+    def _extract_invoice_related_data(self, invoice) -> dict:
+        """Extract related invoice data like company, status, etc."""
+        return {
+            "invoice_fixed_data": invoice.link_invoices_fix_data.model_dump() if invoice.link_invoices_fix_data else {},
+            "customer": invoice.customer.model_dump() if invoice.customer else {},
+            "customer_name": invoice.link_invoices_fix_data.customer_names.model_dump() if invoice.link_invoices_fix_data and invoice.link_invoices_fix_data.customer_names else {},
+            "company": invoice.company.model_dump() if invoice.company else {},
+            "status": invoice.status.model_dump() if invoice.status else {},
+            "cat_status": invoice.status.cat_status.model_dump() if invoice.status and invoice.status.cat_status else {},
+            "moneda": invoice.cat_moneda_sat.model_dump() if invoice.cat_moneda_sat else {},
+            "subsidiary": {
+                "subsidiary_id": str(invoice.subsidiary_id),
+                "name": invoice.subsidiary.name,
+                "short_name": invoice.subsidiary.short_name,
+                "long_name": invoice.subsidiary.long_name,
+            } if invoice.subsidiary else {},
+            "iva_cat_taxes": invoice.cat_tax.model_dump() if invoice.cat_tax else {}
+        }
+    
+    def _extract_customer_address_data(self, invoice) -> dict:
+        """Extract customer address and related geographical data."""
+        if invoice.link_invoices_fix_data and invoice.link_invoices_fix_data.customer_address:
+            addr = invoice.link_invoices_fix_data.customer_address
+            return {
+                "customer_address": addr.model_dump(),
+                "region": addr.link_region.model_dump() if addr.link_region else {},
+                "country": addr.link_country.model_dump() if addr.link_country else {}
+            }
+        else:
+            return {
+                "customer_address": {},
+                "region": {},
+                "country": {}
+            }
+    
+    def get_invoices_for_sync_by_customer_id(self, customer_ids: list) -> list:
+        three_months_ago = pendulum.now(tz=TZ).subtract(months=3)
+        invoices = self._fetch_invoices_by_customer_ids(customer_ids, three_months_ago)
+        
+        results = []
+        for invoice in invoices:
+            data = self._build_invoice_sync_data(invoice)
+            results.append(data)
+
+        return results
+    
+    def _fetch_invoices_by_customer_ids(self, customer_ids: list, date_from):
+        """Fetch invoices for given customers from a specific date."""
+        return self.session_manager.session.exec(
+            select(Invoices)
+            .where(
+                Invoices.customer_id.in_(customer_ids),
+                Invoices.date_invoice >= date_from,
+                Invoices.object_status_id.in_([
+                    Facturas.PAGADA.value,
+                    Facturas.PENDIENTE_DE_PAGO.value
+                ])
+            )
+            .options(
+                selectinload(Invoices.link_invoices_detail),
+                selectinload(Invoices.link_invoices_fix_data)
+                    .selectinload(InvoiceFixData.customer_address)
+                    .selectinload(CustomerAddress.link_region),
+                selectinload(Invoices.link_invoices_fix_data)
+                    .selectinload(InvoiceFixData.customer_address)
+                    .selectinload(CustomerAddress.link_country),
+                selectinload(Invoices.link_invoices_fix_data)
+                    .selectinload(InvoiceFixData.customer_names),
+                selectinload(Invoices.customer).selectinload(Customers.link_customer_name),
+                selectinload(Invoices.company),
+                selectinload(Invoices.status).selectinload(ObjectStatus.cat_status),
+                selectinload(Invoices.cat_moneda_sat),
+                selectinload(Invoices.subsidiary),
+                selectinload(Invoices.cat_tax),
+            )
+        ).all()
+
+    def _build_base_invoice_query(self):
+        """Construye la consulta base con todos los joins y selecciones."""
+        RelatedFixData = aliased(InvoiceFixData)
+        
+        return (
+            select(*self._get_select_columns(RelatedFixData))
+            .join(InvoiceFixData, Invoices.invoice_id == InvoiceFixData.invoice_id)
+            .join(Company, Invoices.company_id == Company.company_id)
+            .join(CatTaxes, Invoices.iva_cat_taxes_id == CatTaxes.cat_tax_id)
+            .join(CatMonedaSat, Invoices.cat_moneda_sat_id == CatMonedaSat.cat_moneda_sat_id)
+            .join(CatMetodoPagoSat, Invoices.cat_metodopago_sat_id == CatMetodoPagoSat.cat_metodopago_sat_id)
+            .join(CatFormaPagoSat, Invoices.cat_formapago_sat_id == CatFormaPagoSat.cat_formapago_sat_id, isouter=True)
+            .join(ObjectStatus, Invoices.object_status_id == ObjectStatus.object_status_id)
+            .join(CatStatus, ObjectStatus.cat_status_id == CatStatus.cat_status_id)
+            .join(Customers, InvoiceFixData.customer_id == Customers.customer_id)
+            .join(ContractsInvoice, ContractsInvoice.invoice_id == Invoices.invoice_id, isouter=True)
+            .join(Contract, Contract.contract_id == ContractsInvoice.contract_id, isouter=True)
+            .join(ElectronicPostmark, Invoices.invoice_id == ElectronicPostmark.cfdi_id, isouter=True)
+            .join(CatRegimenfiscalSat, InvoiceFixData.cat_regimenfiscal_sat_id == CatRegimenfiscalSat.cat_regimenfiscal_sat_id)
+            .join(InvoiceClassification, InvoiceClassification.invoice_id == Invoices.invoice_id)
+            .join(CatInvoicingTypes, CatInvoicingTypes.cat_invoice_type_id == InvoiceClassification.cat_invoice_type_id, isouter=True)
+            .join(CatInvoiceSubTypes, CatInvoiceSubTypes.cat_invoice_subcategory_id == InvoiceClassification.cat_invoice_subcategory_id, isouter=True)
+            .join(CatInvoiceOperationClass, CatInvoiceOperationClass.cat_invoice_operation_class_id == InvoiceClassification.cat_invoice_operation_class_id, isouter=True)
+            .join(CatPaymentInvoice, CatPaymentInvoice.cat_payment_invoice_id == InvoiceClassification.cat_payment_invoice_id, isouter=True)
+            .join(CfdisRelationship, CfdisRelationship.document_id == Invoices.invoice_id, isouter=True)
+            .join(RelatedFixData, CfdisRelationship.related_document_id == RelatedFixData.invoice_id, isouter=True)
+            .join(CreditNoteInvoice, CreditNoteInvoice.invoice_id == Invoices.invoice_id, isouter=True)
+            .join(CreditNoteFixedData, CreditNoteFixedData.credit_note_id == CreditNoteInvoice.credit_note_id, isouter=True)
+            .join(PaymentInvoice, PaymentInvoice.invoice_id == Invoices.invoice_id, isouter=True)
+            .group_by(*self._get_group_by_columns())
+            .where(ElectronicPostmark.object_status_id == Generico.ACTIVO.value)
+        )
+
+    def _get_select_columns(self, RelatedFixData):
+        """Define todas las columnas del SELECT."""
+        return [
+            # Columnas básicas de Invoice
+            Invoices.invoice_id,
+            Invoices.date_invoice,
+            Invoices.iva_amount,
+            Invoices.iva_amount_withheld,
+            Invoices.ieps_amount,
+            Invoices.discount,
+            Invoices.exchange_rate,
+            Invoices.payment_condition,
+            Invoices.observations,
+            Invoices.folio,
+            Invoices.is_electronic,
+            Invoices.total,
+            Invoices.subtotal,
+            Invoices.cost_center,
+            Invoices.date_cancel,
+            Invoices.amount_retained,
+            Invoices.receivable_class_id,
+            
+            # Columnas relacionadas
+            Customers.name.label("customer"),
+            func.string_agg(Contract.short_name, ", ").label("contracts"),
+            InvoiceFixData.short_name,
+            InvoiceFixData.name.label("customer_name"),
+            InvoiceFixData.customer_id,
+            InvoiceFixData.rfc,
+            InvoiceFixData.cp,
+            InvoiceFixData.domicilio,
+            InvoiceFixData.formatted_folio,
+            ObjectStatus.object_status_id,
+            CatStatus.name.label("status"),
+            CatMonedaSat.name.label("currency"),
+            CatMonedaSat.short_name.label("cat_moneda_sat"),
+            Invoices.company_id,
+            Company.issuing_company_id,
+            Company.name.label("company"),
+            Company.zip_code,
+            CatMetodoPagoSat.short_name.label("metodo_pago"),
+            CatMetodoPagoSat.metodopago_sat,
+            CatFormaPagoSat.name.label("forma_pago"),
+            CatFormaPagoSat.formapago_sat,
+            CatRegimenfiscalSat.name.label("regimen_fiscal"),
+            CatRegimenfiscalSat.regimenfiscal_sat,
+            ElectronicPostmark.document_name,
+            func.upper(func.cast(ElectronicPostmark.uuid_postmark, String)).label("uuid_postmark"),
+            ElectronicPostmark.tracking_folio,
+            ElectronicPostmark.error,
+            ElectronicPostmark.postmark_date,
+            
+            # Columnas calculadas
+            *self._get_calculated_columns(RelatedFixData)
+        ]
+
+
+    def _get_calculated_columns(self, RelatedFixData):
+        """Define las columnas calculadas complejas."""
+        return [
+            func.concat(
+                CatPaymentInvoice.long_name,
+                literal('/'), 
+                CatInvoicingTypes.long_name,
+                literal('/'), 
+                CatInvoiceSubTypes.long_name,
+                literal('/'), 
+                CatInvoiceOperationClass.long_name
+            ).label('inv_classification'),
+            
+            func.concat(
+                func.string_agg(RelatedFixData.formatted_folio, "/"),
+                literal('/'), 
+                func.string_agg(CreditNoteFixedData.formatted_folio, "/")
+            ).label("cfdis_related"),
+            
+            case(
+                (and_(
+                    ElectronicPostmark.uuid_postmark.is_(None),
+                    Invoices.object_status_id.notin_([Facturas.CANCELADO.value, Facturas.ENV_CANCELACION.value])
+                ), True),
+                else_=False,
+            ).label('view_xml'),
+            
+            func.count(CreditNoteInvoice.credit_note_invoice_id).label("credit_note_count"),
+            func.count(PaymentInvoice.invoice_id).label("payment_count"),
+            
+            case((
+                and_(InvoiceFixData.formatted_folio != None),
+                True,
+            ), else_=False).label("is_stamped"),
+            
+            case((
+                and_(
+                    ElectronicPostmark.operation_type == "ALTA",
+                    ElectronicPostmark.error != None,
+                    ElectronicPostmark.uuid_postmark == None
+                ), True),
+                else_=False,
+            ).label('stamped_error'),
+        ]
+
+
+    def _get_group_by_columns(self):
+        """Define las columnas del GROUP BY."""
+        return [
+            Invoices.invoice_id,
+            InvoiceFixData.invoice_fixed_data_id,
+            InvoiceFixData.name,
+            Customers.customer_id,
+            CatStatus.name,
+            CatMonedaSat.name,
+            CatMonedaSat.short_name,
+            Company.company_id,
+            CatMetodoPagoSat.cat_metodopago_sat_id,
+            CatFormaPagoSat.cat_formapago_sat_id,
+            ElectronicPostmark.electronic_postmark_id,
+            CatRegimenfiscalSat.cat_regimenfiscal_sat_id,
+            ObjectStatus.object_status_id,
+            InvoiceClassification.invoice_id,
+            CatInvoicingTypes.long_name,
+            CatInvoiceSubTypes.long_name,
+            CatInvoiceOperationClass.long_name,
+            CatPaymentInvoice.long_name,
+        ]
+
+
+    def _apply_invoice_filters(self, query, filters):
+        """Aplica los filtros básicos a la consulta."""
+        filter_conditions = [
+            (filters.company_ids, lambda q: q.where(Invoices.company_id.in_(filters.company_ids))),
+            (filters.object_status_ids, lambda q: q.where(Invoices.object_status_id.in_(filters.object_status_ids))),
+            (filters.customers_ids, lambda q: q.where(Invoices.customer_id.in_(filters.customers_ids))),
+            (filters.customer_integration_ids, lambda q: q.where(InvoiceFixData.customer_integration_id.in_(filters.customer_integration_ids))),
+            (filters.coin_ids, lambda q: q.where(Invoices.cat_moneda_sat_id.in_(filters.coin_ids))),
+            (filters.cat_invoices_types_ids, lambda q: q.where(InvoiceClassification.cat_invoice_type_id.in_(filters.cat_invoices_types_ids))),
+            (filters.contract_invoice_short, lambda q: q.where(func.upper(Contract.short_name).like(f"%{filters.contract_invoice_short.upper()}%"))),
+            (filters.uuid_postmark, lambda q: q.where(ElectronicPostmark.uuid_postmark == filters.uuid_postmark)),
+        ]
+        
+        for condition, filter_func in filter_conditions:
+            if condition:
+                query = filter_func(query)
+        
+        return query
+
+
+    def _handle_special_filters(self, query, filters):
+        """Maneja filtros especiales que requieren lógica adicional."""
+        # Filtros de fechas
+        query = self._apply_date_filters(query, filters)
+        
+        # Filtros de rangos
+        query = self._apply_range_filters(query, filters)
+        
+        # Filtro de tipo de proceso
+        if filters.process_type:
+            query = self._apply_process_type_filter(query, filters)
+        
+        return query
+
+
+    def _apply_date_filters(self, query, filters):
+        """Aplica filtros de fecha."""
+        date_init = self._parse_date(filters.date_init) if filters.date_init else None
+        date_end = self._parse_date(filters.date_end) if filters.date_end else None
+
+        if date_init or date_end:
+            if date_end:
+                query = query.where(func.date(Invoices.date_invoice).between(date_init, date_end))
+            else:
+                query = query.where(func.date(Invoices.date_invoice) >= date_init)
+        
+        return query
+
+
+        return results
+    
+    
+    def get_invoice_types(self, invoice_id: str):
+        query = (
+            select(CatInvoicingTypes.name)
+            .join(InvoiceClassification, InvoiceClassification.cat_invoice_type_id == CatInvoicingTypes.cat_invoice_type_id)
+            .where(InvoiceClassification.invoice_id == invoice_id)
+        )
+        result = self.session.exec(query)
+        return result.all()
+        
+
 
 class InvoiceFixDataRepository(BaseRepository):
     def __init__(self, model, session) -> None:
@@ -1888,11 +2005,15 @@ class InvoiceBalanceRepository:
         if payment_invoice_related:
 
             for payment_invoice in payment_invoice_related:
+                logger.info(f"Processing payment invoice: {payment_invoice}")
+                payment_amount_total = payment_invoice.amount_total or payment_invoice.amount_related or 0
+                exchange_rate = payment_invoice.exchange_rate or 1
+                financial_expense = payment_invoice.financial_expense or 0
 
                 subtotal_relationship = round(
                     (
-                        payment_invoice.amount_total
-                        + payment_invoice.financial_expense
+                        payment_amount_total
+                        + financial_expense
                     ),
                     2,
                 )
@@ -1908,13 +2029,13 @@ class InvoiceBalanceRepository:
                         case "*":
                             subtotal_relationship = round(
                                 subtotal_relationship
-                                / Decimal(payment_invoice.exchange_rate),
+                                / Decimal(exchange_rate),
                                 2,
                             )
                         case "/":
                             subtotal_relationship = round(
                                 subtotal_relationship
-                                * Decimal(payment_invoice.exchange_rate),
+                                * Decimal(exchange_rate),
                                 2,
                             )
                         case _:
@@ -1977,7 +2098,46 @@ class InvoiceBalanceRepository:
 
         return paid_amount
 
+    def get_invoice_by_folio_customer(self, filters):
+        
+        if isinstance(self.session_manager, SessionManager):
+            session_manager = self.session_manager.session
+        else:
+            session_manager = self.session_manager
 
+        query =  (select(Invoices.invoice_id, 
+                         InvoiceFixData.formatted_folio,
+                         Invoices.total, 
+                         Invoices.date_invoice, 
+                         func.coalesce(Contract.short_name, 'S/C').label("contract_name"),
+                         func.coalesce(Invoices.balance, 0).label("balance"),
+                         Company.name.label("company_name"),
+                         Invoices.company_id,
+                         Company.society,
+                         Invoices.customer_id,
+                         Invoices.subsidiary_id,
+                         Invoices.iva_cat_taxes_id,
+                         Invoices.cat_moneda_sat_id,
+                         CatMonedaSat.c_moneda,
+                         Company.society,
+                         InvoiceFixData.rfc,
+                         Invoices.customer_id
+                         )
+            .join(InvoiceFixData, InvoiceFixData.invoice_id == Invoices.invoice_id)
+            .join(Company, Company.company_id == Invoices.company_id)
+            .join(ContractsInvoice, ContractsInvoice.invoice_id == Invoices.invoice_id, isouter=True)
+            .join(Contract, Contract.contract_id == ContractsInvoice.contract_id, isouter=True)
+            .join(CatMonedaSat, Invoices.cat_moneda_sat_id == CatMonedaSat.cat_moneda_sat_id)
+            .where(and_(InvoiceFixData.formatted_folio == filters.get("folio"), 
+                        Invoices.customer_id == filters.get("customer_id"), 
+                        Invoices.subsidiary_id == filters.get("subsidiary_id")
+                        ))
+            )
+                
+        data_invoice = session_manager.exec(query).all()
+
+        return data_invoice
+        
 
 
 

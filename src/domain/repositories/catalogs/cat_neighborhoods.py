@@ -1,5 +1,5 @@
 from sqlalchemy import update
-from sqlmodel import select
+from sqlmodel import select, or_
 from domain.entities.catalogs.cat_neighborhoods import CatNeighborhoods
 from infrastructure.session_manager import SessionManager
 
@@ -28,3 +28,15 @@ class CatNighborhoodsRepository:
             self.session_manager.session.flush()
         else:
             raise Exception(f"Colonia cat_neighborhood_id={cat_neighborhood.cat_neighborhood_id} no encontrada")
+        
+    def get_cat_neighborhood_invoice_request(self, neighborhood):
+        query = select(CatNeighborhoods).where(
+            or_(
+                CatNeighborhoods.name == neighborhood,
+                CatNeighborhoods.short_name == neighborhood
+            )
+        )
+        result = self.session_manager.session.exec(query).first()
+        if not result:
+            raise ValueError(f"No se encontro relacion con la Colonia")
+        return result

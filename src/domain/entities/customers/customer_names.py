@@ -11,13 +11,14 @@ from domain.utils.constants import SCHEMA_BILLING
 if TYPE_CHECKING:
     from src.domain.entities.customers.customers import Customers
     from src.domain.entities.customers.customer_address import CustomerAddress
+    from domain.entities.invoice.invoice_fix_data import InvoiceFixData
 from domain.entities.customers.customer_name_regimenfiscal import CustomerNameRegimenFiscal
 
 class CustomerNames(ModelBase, table=True):
     __tablename__ = "customer_names"
     __table_args__ = {"schema": SCHEMA_BILLING, "extend_existing": True}
     customer_name_id: uuid.UUID = Field(primary_key=True, default=None)
-    customer_name: str = Field(default=None)
+    name: str = Field(default=None)
     short_name: str = Field(default=None)
     long_name: str = Field(default=None)
     rfc: str = Field(default=None)
@@ -29,6 +30,12 @@ class CustomerNames(ModelBase, table=True):
     link_customer_address: List["CustomerAddress"] = Relationship(back_populates="customer_name_data_customer_address")
     link_customer_address_preference: List["CustomerAddressPreference"] = Relationship(
         back_populates="customer_name_data_customer_address_preference"
+    )
+    link_customer_names: "InvoiceFixData" = Relationship(
+        back_populates="customer_names",
+        sa_relationship_kwargs={
+            "foreign_keys": "[InvoiceFixData.customer_name_id]"
+        }
     )
 
 class CustomerNamesModel(ModelBase):

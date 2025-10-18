@@ -1,5 +1,5 @@
 from sqlalchemy import update
-from sqlmodel import select
+from sqlmodel import select, or_
 from domain.entities.catalogs.cat_countries import CatCountries
 from infrastructure.session_manager import SessionManager
 
@@ -34,3 +34,15 @@ class CatCountriesRepository:
             self.session_manager.session.flush()
         else:
             raise Exception(f"Pais cat_country_id={country.cat_country_id} no encontrado")
+    
+    def get_cat_countries_invoice_request(self, country):
+        query = select(CatCountries).where(
+            or_(
+                CatCountries.name == country,
+                CatCountries.short_name == country
+            )
+        )
+        result = self.session_manager.session.exec(query).first()
+        if not result:
+            raise ValueError(f"No se encontro ciudad que coincida")
+        return result

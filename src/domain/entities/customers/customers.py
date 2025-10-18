@@ -10,10 +10,10 @@ from domain.entities.customers.customer_name_regimenfiscal import CustomerNameRe
 from domain.entities.customers.customer_names import CustomerNames
 from domain.utils.constants import SCHEMA_BILLING, TZ
 from domain.entities.customers.shared_customers import SharedCustomers
+from domain.entities.companies.subsidiary import Subsidiaries
 
 if TYPE_CHECKING:
     from domain.entities.invoice.invoices import Invoices
-    from domain.entities.companies.subsidiary import Subsidiaries
     from domain.entities.catalogs.cat_invoices_outer_id import CatInvoicesOuterId
 
 
@@ -49,22 +49,16 @@ class Customers(ModelBase, table=True):
     long_name: str = Field(default=None)
     rfc: str = Field(default=None)
     zip_code: str = Field(default=None)
-    sap_reference: str = Field(default=None)
-    cie_sap: str = Field(default=None)
     subsidiary_id: str = Field(default=None, foreign_key=f"{SCHEMA_BILLING}.subsidiaries.subsidiary_id")
     cat_customer_classification_id: Optional[uuid.UUID] = Field(default=None)
     customer_diamond: int = Field(default=0)
     customer_number: int = Field(default=0)
-    object_status_id: str = Field(default=None)
     
     link_customer_name: List["CustomerNames"] = Relationship(
         back_populates="customer_data_customer_name"
     )
     link_customers: list["Invoices"] = Relationship(
         back_populates="customer"
-    )
-    link_subsidiary: "Subsidiaries" = Relationship(
-        back_populates="link_customers"
     )
     link_shared_customers: list["SharedCustomers"] = Relationship(
         back_populates="link_customers"

@@ -43,9 +43,15 @@ from domain.entities.catalogs.cat_invoice_operation_class import (
 )
 from domain.entities.catalogs.cat_series import CatSeries
 from domain.entities.invoice.subsidiary_invoice_types import SubsidiaryInvoiceTypes
+from domain.repositories.GeneralRepository.GeneralRepository import GeneralRepository
+from domain.repositories.catalogs.cat_claveunidad_sat_repository import CatClaveUnidadRepository
+from domain.repositories.catalogs.cat_formapago_sat_repository import CatFormaPagoFilterRepository
 from domain.repositories.catalogs.cat_invoice_subcategories_repository import (
     CatInvoiceSubTypesRepository,
 )
+from domain.repositories.catalogs.cat_invoicetype_repository import CatInvoiceTypeRepository
+from domain.repositories.catalogs.cat_metodopago_sat_repository import CatMetodoPagoRepository
+from domain.repositories.catalogs.cat_motivocancelacion_repository import CatMotivoCancelacionRepository
 from domain.repositories.catalogs.cat_regimenfiscal_sat_repository import (
     CatRegimenFiscalSatRepository,
 )
@@ -61,6 +67,11 @@ from domain.repositories.catalogs.cat_weeks_repository import CatWeeksRepository
 from domain.entities.catalogs.cat_weeks import CatWeeks
 from domain.repositories.invoice.invoice_repository import FilteredInvoiceRepository
 from domain.repositories.Contract.filtered_contract_repository import FilteredContractRepository
+from infrastructure.repositories.Cat_Invoices_outer_id.cat_invoice_outer_id import CatInvoicesOuterIdRepository
+from infrastructure.repositories.Contracts.contract_repository import ContractRepository
+from infrastructure.repositories.Invoices.invoice_repository import InvoiceRepository
+from infrastructure.repositories.Electronic_Postmark.electronic_postmark import ElectronicPostmarkRepository
+from infrastructure.repositories.Subsidiaries.subsidiary_repository import SubsidiaryRepository
 
 MODEL_MAP = {
     "CatInvoicingTypes": CatInvoicingTypes,
@@ -109,5 +120,15 @@ REPOSITORY_MAP = {
     "CatWeeksRepository": CatWeeksRepository,
     "FilteredInvoiceRepository": FilteredInvoiceRepository,
     "FilteredContractsRepository": FilteredContractRepository,
-
+    "Invoice": InvoiceRepository,
+    "Contract": ContractRepository,
+    "ElectronicPostmark": ElectronicPostmarkRepository,
+    "CatInvoicesOuterId": CatInvoicesOuterIdRepository,
+    "Subsidiary": SubsidiaryRepository,
+    "GeneralRepository": GeneralRepository,
+    "CatFormaPagoSat": CatFormaPagoFilterRepository,
+    "CatMetodoPagoSat": CatMetodoPagoRepository,
+    "CatClaveunidadSat": CatClaveUnidadRepository,
+    "CatMotivocancelacionSat": CatMotivoCancelacionRepository,
+    "CatInvoicingTypes": CatInvoiceTypeRepository,
 }

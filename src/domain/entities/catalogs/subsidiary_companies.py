@@ -13,6 +13,7 @@ class SubsidiaryCompanies(ModelBase, table=True):
     object_status_id: uuid.UUID = Field(default=None)
     company_id: uuid.UUID = Field(default=None, foreign_key=f"{SCHEMA_BILLING}.companies.company_id")
     society: str = Field(default=None)
+    emission_address_number: int = Field(default=None)
 
 class SubsidiaryCompanyBusiness(ModelBase, table=True):
     __tablename__ = "subsidiary_company_business"

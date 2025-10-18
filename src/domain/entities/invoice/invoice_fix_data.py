@@ -1,5 +1,8 @@
 from datetime import date
 from typing import TYPE_CHECKING, List, Optional
+
+
+
 from ..base_entity import ModelBase
 from sqlmodel import Field, Relationship
 import uuid
@@ -8,6 +11,9 @@ from domain.utils.constants import SCHEMA_BILLING
 if TYPE_CHECKING:
     from src.domain.entities.invoice.invoices import Invoices
     from domain.entities.catalogs.cat_regimenfiscal_sat import CatRegimenfiscalSat
+    from domain.entities.customers.customer_address import CustomerAddress
+    from domain.entities.customers.customer_names import CustomerNames
+
 class InvoiceFixData(ModelBase, table=True):
     __tablename__ = "invoice_fixed_data"
     __table_args__ = {"schema": SCHEMA_BILLING, "extend_existing": True}
@@ -31,8 +37,8 @@ class InvoiceFixData(ModelBase, table=True):
     indoor_number : str = Field(default='')
     country : str = Field(default=None)
     cie_sap : str = Field(default="")
-    customer_name_id : uuid.UUID = Field(default=None)
-    customer_address_id : uuid.UUID = Field(default=None)
+    customer_name_id : uuid.UUID = Field(default=None, foreign_key=f"{SCHEMA_BILLING}.customer_names.customer_name_id")
+    customer_address_id : uuid.UUID = Field(default=None, foreign_key=f"{SCHEMA_BILLING}.customer_address.customer_address_id")
     formatted_folio: str = Field(default=None)
     country_sat_key: str = Field(default=None)
     customer_integration_id: uuid.UUID = Field(default=None)
@@ -40,3 +46,5 @@ class InvoiceFixData(ModelBase, table=True):
     
     invoice_fix_data : "Invoices" = Relationship(back_populates = "link_invoices_fix_data")
     regimen_fiscal : "CatRegimenfiscalSat" = Relationship(back_populates = "link_regimen_fiscales")
+    customer_address: "CustomerAddress" = Relationship(back_populates = "link_customer_address")
+    customer_names: "CustomerNames" = Relationship(back_populates = "link_customer_names")

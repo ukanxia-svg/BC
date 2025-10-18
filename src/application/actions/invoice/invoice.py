@@ -1,30 +1,21 @@
 import os
-from curses import OK
 import logging
 from sqlalchemy.exc import IntegrityError
 import pendulum
-from datetime import date, datetime, timedelta
-from decimal import Decimal, ROUND_DOWN
+from datetime import datetime, timedelta
+from decimal import Decimal
 from uuid_extensions import uuid7
+from application.useCases.create_invoice_use_case import CreateInvoiceUseCase
+from application.useCases.features.feature_use_case import FeatureUseCase
 from domain.entities.addendas.addendas import (
     RegistersAddendasDetails,
     RegistersAddendasHeaders,
 )
-from domain.entities.catalogs.business_areas import BusinessAreas
 from domain.entities.catalogs.cat_taxes import CatTaxes
 from domain.entities.catalogs.object_status import ObjectStatus
 from domain.entities.credit.credit import CfdisRelationship
-from domain.entities.invoice.electronic_postmark import ElectronicPostmark
 from domain.entities.invoice.flat_fee import FlatFees
-from domain.entities.invoice.invoice_externals import (
-    InvoicesExternals,
-    HeaderInvoicesExternal,
-    DetailInvoicesExternal,
-    RelationInvoicesExternal,
-)
 from domain.entities.invoice.not_air_sales import NotAirSaleInvoices
-from domain.entities.contracts.balances_contracts import BalancesContracts
-from domain.entities.filter import FilterContract
 from domain.repositories.addendas.addendas import RegisterAddendasRepository
 from domain.repositories.catalogs.cat_object import CatObjectRepository
 from domain.repositories.catalogs.cat_tax_repository import CatTaxesRepository
@@ -40,12 +31,12 @@ from domain.repositories.invoice.cat_invoices_outer_id import CatInvoicesOuterId
 from domain.repositories.cfdis.cfdis import CFDIRepository
 from domain.repositories.not_air_sales.not_air_sales import NotAirSalesRepository
 from domain.repositories.Contract.contract import ContractRepository
-from domain.utils.constants import ErrorCode, Subsidiaries, CatTipoRelacionSat
+from domain.utils.constants import ErrorCode, Features, Subsidiaries, CatTipoRelacionSat
 from result import Ok, Err
 from domain.utils.constants import TZ
 from domain.utils.business_constants import Business_constants
 from domain.entities.invoice.invoice_classification import InvoiceClassification
-from domain.utils.data_sanitization_utils import deep_type_to_string, sanatize_data
+from domain.utils.data_sanitization_utils import deep_type_to_string
 from domain.utils.replace_to_str import replace_to_str
 from domain.utils.response_message import ErrorMessage
 from domain.utils.status_enums import DocumentTypes, Facturas, FlatFee, NotasDeCredito
@@ -56,17 +47,10 @@ from domain.utils.validation_data import (
     validate_invoice_classification,
 )
 from domain.utils.get_zip_code import get_zipcode
+from infrastructure.repositories.MongoFeatures.mongo_feature_repository import FeatureFlagRepository
+from infrastructure.repositories.repository_registry import RepositoryDirector
 from infrastructure.session_manager import SessionManager
-
-from domain.repositories.catalogs.cat_sansa_rates_repository import (
-    CatSansaRatesRepository,
-)
 from domain.entities.invoice.invoices import Invoices
-from domain.entities.catalogs.cat_invoicing_types import CatInvoicingTypes
-
-from domain.entities.invoice.invoice_externals import InvoicesExternals
-from domain.entities.catalogs.cat_sansa_airplanes import CatSansaAirplanes
-from domain.entities.catalogs.cat_sansa_rates import CatSansaRates
 from domain.entities.invoice.invoice_details import InvoiceDetails
 from domain.entities.invoice.invoice_fix_data import InvoiceFixData
 from domain.entities.invoice.general_public import GeneralPublic
@@ -81,7 +65,6 @@ from domain.entities.filter import (
     FilterStatusByObject,
     FilterInvoicesByCompanyClientYear
 )
-from domain.utils.status_proxy import StatusProxy
 from domain.utils.status_enums import Generico, Taxes
 from domain.entities.contracts.contracts_invoice import ContractsInvoice
 from domain.utils.replace_to_str import replace_none
@@ -110,10 +93,11 @@ from domain.repositories.mongo.mongo_manager import MongoManger
 from domain.repositories.mongo.mongo_parce_uuid import is_valid_uuid
 from datetime import datetime
 from bson.binary import Binary
-from domain.utils.constants import SCHEMA_BILLING
+from domain.utils.constants import SCHEMA_BILLING, SCHEMA_BILLING_MONGO
 from domain.utils.rounder import round_up, to_fixed, round_up_total_sat
 import uuid
 from application.actions.invoice.invoice_mongo import insert_xml_into_mongo
+from domain.utils.flags import handle_flag
 
 USER_ACTIONS = "MJTH"
 IS_PYTEST = "PYTEST_CURRENT_TEST" in os.environ
@@ -123,12 +107,39 @@ logger = logging.getLogger(__name__)
 
 @register_action("billing-collect.invoice.create.in")
 def invoice_created(data, context):
-    result = process_invoice_data(data, context)
+    """
+    Selecciona dinámicamente entre el flujo refactorizado o el legacy
+    según el feature-flag, llama al handler y envuelve en Ok/Err.
+    """
+    with NoSQLSessionManager(SCHEMA_BILLING_MONGO) as session:
+        flag_repo = FeatureFlagRepository(session.db)
+        use_case_flag = FeatureUseCase(flag_repo)
+        use_refactored = use_case_flag.is_enabled(Features.FEATURE_FLAG_KEY.value)
+        new_service_flag = handle_flag(Features.FEATURE_FLAG_NEW_SERVICE.value)
 
-    if isinstance(result, Err):
-        return result
+        handler = (
+            invoice_create if use_refactored
+            else process_invoice_data
+        )
 
-    return Ok(result) 
+        for invoice in data.get("invoice", []):
+            format_stamp = invoice.get("format_stamp", None)
+            if not format_stamp:
+                if new_service_flag:
+                    invoice["format_stamp"] = True
+            response = handler(data, context)
+            return response if isinstance(response, Err) else Ok(response)
+
+def invoice_create(data, context):
+    try:
+        with SessionManager() as session_manager:
+            repository_director = RepositoryDirector(session=session_manager.session)
+            context["session"] = session_manager.session
+            # TODO: Mejorar el uso de multiples repositorios
+            use_case = CreateInvoiceUseCase(repository_director.get_many(["Invoice", "Contract", "ElectronicPostmark", "CatInvoicesOuterId", "Subsidiary"]))
+            return use_case.execute(data, context)
+    except Exception as e: 
+        return Err(str(e))
 
 def process_invoice_data(data, context):
     results = []
@@ -143,10 +154,14 @@ def process_invoice_data(data, context):
             electronic_postmark_repository = ElectronicPostmarkRepository(session_manager)
             subsidiary_repository = SubsidiariesRepository(Invoices, session_manager)
             invoice_outer_repository = CatInvoicesOuterIdRepository(session_manager)
+            new_service_flag = handle_flag(Features.FEATURE_FLAG_NEW_SERVICE.value)
             email = context["email"]
-
             for global_invoice in data.get("invoice", []):
                 try:
+                    format_stamp = global_invoice.get("format_stamp", None)
+                    if not format_stamp:
+                        if new_service_flag:
+                            global_invoice["format_stamp"] = True
                     data_invoice = Invoices(**global_invoice)
                     data_invoice_fixed = InvoiceFixData(
                         **global_invoice.get("invoice_fixed_data")
@@ -238,7 +253,7 @@ def process_invoice_data(data, context):
 
                                 subtotal += Decimal(detail_subtotal)
                                 discount += Decimal(round_up(detail_discount,4))
-
+                    
                     subtotal = float(subtotal)
 
                     if import_retained or invoice_calculated_tax_withheld:
@@ -265,14 +280,14 @@ def process_invoice_data(data, context):
                     if data_invoice.cost_center == 'undefined':
                         data_invoice.cost_center = None
                     if data_invoice.discount == 'undefined':
-                        data_invoice.discount = '0' 
-
+                        data_invoice.discount = '0'
+                        
                     repository.insert(data_invoice)
 
                     if global_invoice.get("contracts"):
-
+                    
                         releasable_amount = 0
-                        if global_invoice.get("related_cfdis"):
+                        if global_invoice.get("related_cfdis") and global_invoice.get("related_cfdis", [])[0].get("cat_tiporelacion_sat_id") == CatTipoRelacionSat.REPLACE_CFDI_04.value:
                             releasable_amount = get_releasable_subtotal_invoice(global_invoice.get("related_cfdis"), 
                                                                                 global_invoice.get("contracts")[0]["contract_id"], session_manager)
 
@@ -354,8 +369,8 @@ def process_invoice_data(data, context):
                             relationship["object_status_id"] = Generico.ACTIVO.value
                             cfdi_rel =CfdisRelationship(**relationship)
                             cfdi_rel.created_by =  email
-                            if relationship["cat_tiporelacion_sat_id"] != CatTipoRelacionSat.REPLACE_CFDI_04.value:
-                                cfdi_rel.is_cancellation = False                           
+                            if relationship["cat_tiporelacion_sat_id"] == CatTipoRelacionSat.REPLACE_CFDI_04.value:
+                                cfdi_rel.is_cancellation = True                           
                             cfdi_repository.cfdi_add_relationship(cfdi_rel)
                             
                             # Sustitucion sin cancelacion
@@ -411,69 +426,16 @@ def process_invoice_data(data, context):
                         invoice_outer_repository,
                         manual_send,
                         context
-                        )
+                    )
                     
-                    data = data_send(data, data_invoice, data_invoice_details, data_invoice_fixed, tasa_iva)
-                    logger.info(f"request_id: {context['request_id']} - sending response: {deep_type_to_string(data)}")
-                    DOMAIN_EVENTS[context["event"]][1]["data"] = deep_type_to_string(data)
                     results.append(f"Invoice created successfully: {str(tracking)}")
-
                 except Exception as e:
                     raise Exception(e)
-
     except Exception as e:
         results.append(f"Error processing invoice data: {str(e)}")
         raise Exception(e)
 
-
     return results
-
-def data_send(data, data_invoice, data_invoice_details, data_invoice_fixed, tasa_iva):
-    for output_data in data.get('invoice'):
-        output_data['object_status_id'] = data_invoice.object_status_id
-        output_data['date_create'] = data_invoice.date_create
-        output_data['date_invoice'] = data_invoice.date_invoice
-        output_data['date_upgrade'] = data_invoice.date_upgrade
-        output_data["iva_amount"] = data_invoice.iva_amount
-        output_data["ieps_amount"] = data_invoice.ieps_amount
-        output_data["iva_amount_withheld"] = data_invoice.iva_amount_withheld
-        output_data["amount_retained"] = data_invoice.amount_retained
-        output_data["payment_condition"] = data_invoice.payment_condition
-        output_data["is_electronic"] = str(data_invoice.is_electronic)
-        output_data["days_antiquity"] = data_invoice.days_antiquity
-        output_data["cat_invoice_outer_id_id"] = None
-        output_data['date_maturity'] = data_invoice.date_maturity
-        output_data['date_block_customer'] = data_invoice.date_block_customer
-        output_data["discount"] = str(data_invoice.discount)
-        output_data["cost_center"] = str(data_invoice.cost_center)
-
-    for out_put_detail in output_data.get('invoice_details'):
-        for details in data_invoice_details:
-            out_put_detail["quantity"] = details.get("quantity")
-            out_put_detail["unit_price"]  = details.get("unit_price")
-            out_put_detail["discount"] = float(round_up(to_fixed(details.get("discount","0")),4))
-            out_put_detail["subtotal"] = round_up(to_fixed(float(out_put_detail["quantity"]) * float(out_put_detail["unit_price"])),4)
-            out_put_detail["iva_amount"] = round_up(to_fixed(float(out_put_detail["subtotal"]) * float(tasa_iva)),4)
-            out_put_detail["iva_amount_withheld"] = details.get("iva_amount_withheld", '0')
-            out_put_detail["ieps_amount"] = details.get("ieps_amount", '0')
-            iva_ieps = float(out_put_detail["subtotal"]) * float(out_put_detail["ieps_amount"])
-            iva_witheld = float(out_put_detail["iva_amount_withheld"]) * float(out_put_detail["subtotal"])
-            out_put_detail["total"] = (((float(out_put_detail["subtotal"]) + float(out_put_detail["iva_amount"])) -  float(out_put_detail["discount"])) - float(iva_witheld)) + float(iva_ieps)
-            out_put_detail["ieps_amount"] =  iva_ieps
-            out_put_detail["ieps_cat_taxes_id"] = details.get("ieps_cat_taxes_id")
-            out_put_detail["withheld_iva_cat_taxes_id"] = details.get("withheld_iva_cat_taxes_id")
-            out_put_detail["numero_identificacion"] = details.get("no_identificacion","0")
-            out_put_detail["cost_center"] = details.get("cost_center","0")
-            out_put_detail["discount"] = str(out_put_detail["discount"])
-            out_put_detail["subtotal"] = str(out_put_detail["subtotal"])
-            out_put_detail["iva_amount"] = str(out_put_detail["iva_amount"])
-            out_put_detail["ieps_amount"] = str(out_put_detail["ieps_amount"])
-            out_put_detail["total"] = str(out_put_detail["total"])
-            
-    out_put_fixed_data = output_data.get('invoice_fixed_data')
-    out_put_fixed_data['indoor_number'] = data_invoice_fixed.indoor_number
-
-    return data
 
 
 def validate_balance_contract(contract_id, amount_to_bill, pSession_manager, releasable_amount=0):
@@ -488,17 +450,18 @@ def validate_balance_contract(contract_id, amount_to_bill, pSession_manager, rel
         contract_amount = Decimal(contract_data.get("contract_amount", 0))
         invoiced_amount = Decimal(contract_data.get("invoiced_amount", 0))
         overbill_authorization = contract_data.get("overbill_authorization", False)
-        overbill_amount = Decimal(contract_data.get("overbill_amount", 0))
+        overbill_amount = Decimal(contract_data.get("overbill_amount") or 0)
 
-        available_amount = contract_amount - invoiced_amount
+        saldo_disponible = contract_amount - invoiced_amount
+        total_permitido = saldo_disponible + Decimal(releasable_amount)
 
         if overbill_authorization:
-            available_amount += overbill_amount
+            total_permitido += overbill_amount
 
-        if releasable_amount:
-            available_amount += Decimal(releasable_amount)
+        if saldo_disponible < 0 and not overbill_authorization:
+            total_permitido = Decimal(releasable_amount)
 
-        has_balance = Decimal(amount_to_bill) <= available_amount
+        has_balance = Decimal(amount_to_bill) <= total_permitido
 
     return has_balance, contract_name
 
@@ -535,11 +498,10 @@ def create_data_set_send(
         subsidiary_repository,
         invoice_outer_repository,
         manual_send, 
-        context
+        context,
 ):
     try:
         is_exento = data.get("iva_cat_taxes_id", "") == Taxes.EXENTO.value
-
         fixed_data_set = FixedData(
             estado=data.get("invoice_fixed_data").get("state", ""),
             colonia=data.get("invoice_fixed_data").get("locality", ""),
@@ -594,6 +556,8 @@ def create_data_set_send(
             num_reg_id_trib=replace_none(data_invoice.identificacion_trib, ""),
             manual_send= manual_send,
             condicion_pago=replace_none(data_invoice.payment_condition, ""),
+            format_stamp=data.get("format_stamp", False) if data.get("format_stamp") else False,
+            request_input_id=data.get("request_input_id", "") if data.get("request_input_id") else "",
         )
 
         general_public_set = {}
@@ -831,13 +795,13 @@ def create_data_set_send(
                 id, document_type_id
             )
         )
-
+        
         electronic_postmark_transfer = ElectronicPostmarkSend(
             cfdi_id=data_electronic_postmark["cfdi_id"],
             electronic_postmark_id=data_electronic_postmark["electronic_postmark_id"],
             tracking_folio=data_electronic_postmark["tracking_folio"],
         )
-
+        
         xml_set = XmlSet(
             header=header_set,
             body=body_set,
@@ -845,7 +809,7 @@ def create_data_set_send(
         )
         
         xml_data = deep_type_to_string(xml_set.model_dump())
-        
+
         print("------------------------")
         logger.info(f"{xml_data}")
         print("------------------------")
@@ -862,7 +826,7 @@ def create_data_set_send(
         logger.error(f"Unexpected error: {str(e)}", exc_info=True, stack_info=True)
         raise Exception(e)
 
-def import_retained_calculations(amount_retained, type_retained, subtotal):        
+def import_retained_calculations(amount_retained, type_retained, subtotal):
     if type_retained.upper() == "MILLAR":
         percentage_value = amount_retained / 1000
         return float(subtotal) * percentage_value
@@ -1004,10 +968,6 @@ def invoice_cuenta_terceros(data, invoice_id, invoice_detail_id, repository):
         return Ok(True)
     except Exception as e:
         return Err(f"Unexpected error: {str(e)}")
-
-def calculate_local_tax(data, invoice_id, repository):
-    print("calculate_local_tax")
-	
 
 
 @register_action("billing-collect.invoice.list.in")
@@ -1207,7 +1167,7 @@ def invoice_external_created(data, context):
             "relations": relation_data,
         }
 
-        with NoSQLSessionManager(SCHEMA_BILLING) as session_manager:
+        with NoSQLSessionManager(SCHEMA_BILLING_MONGO) as session_manager:
             repository = MongoManger(session_manager)
 
             repository.insert_one(
@@ -1241,92 +1201,22 @@ def invoice_update(data, context):
 @register_action("billing-collect.document.cancellation.in")
 def document_cancellation(data, context):
     with SessionManager() as session_manager:
-        event = context.get("event")
-        invoice_repository = InvoiceRepository(Invoices, session_manager)
-        cfdi_repository = CFDIRepository(session_manager)
-        electronic_postmark_repository = ElectronicPostmarkRepository(session_manager)
-        invoice_fixed_data_repository = InvoiceFixDataRepository(InvoiceFixData, session_manager)
-        credit_note_fixed_data_repository = CreditNoteFixedDataRepository(session_manager)
-
+        repositories = _initialize_repositories(session_manager)
+        
         logger.info(f"data_input", data)
         logger.info(f"data_input", data.get("general_cancellation_data"))
 
-        match(data.get("interfactura_cancellation_data").get("type_doc_uuid")):
-            case DocumentTypes.FACTURA.value:
-                #cambiar esto
-                if (not invoice_repository.check_invoice_usage(data["general_cancellation_data"]["document_uuid"]).value):
-                    return Err(ErrorCode.INVOICE_ALREADY_USED.value)
-                elif(data.get("cancellation_type") == "SUST"):#sustitcuin
-                    result = cfdi_repository.cancel_document(data, context, Invoices, Facturas.ENV_CANCELACION.value)
-                elif(data.get("cancellation_type","") == ""):#solicitud de cancelacion
-                    result = cfdi_repository.cancel_document(data, context, Invoices, Facturas.ENV_CANCELACION.value)
-                else:#sustitucion sin cancelacion
-                    result = cfdi_repository.cancel_document(data, context, Invoices, Facturas.CANCELADA_POR_SUSTITUCION.value)
-                
-                invoice_fixed_data_repository.update_date_sent_cancel(data)
-            case DocumentTypes.NOTA_CREDITO.value:
-                result = cfdi_repository.cancel_document(data, context, CreditNote, NotasDeCredito.ENV_CANCELACION.value)
-                credit_note_fixed_data_repository.update_date_sent_cancel(data)
-            case _:
-                return Err(ErrorCode.NOT_SUPPORTED_DOCUMENT.value)
+        # Procesar cancelación según tipo de documento
+        result = _process_document_cancellation(data, context, repositories)
+        if isinstance(result, Err):
+            return result
 
-        match (data.get("cancellation_type")):
-            case "SUST":
-                new_uuid_sat_id_cancel_data = []
-                for r in result:
-                    
-                    logger.info("RESPONSE DE R ", r)
-                    logger.info(r["uuid_postmark"])
-                    logger.info("------------------")
-                    logger.info(r)
-
-                    electronic_postmark = electronic_postmark_repository.generate_electronic_postmark_data(
-                        r["new_uuid_sat_cancel"], 
-                        data.get("interfactura_cancellation_data").get("type_doc_uuid"),
-                        "BAJA"
-                    )
-                    logger.info(r)
-                    data["general_cancellation_data"]["request_id"] = ""
-                    data["general_cancellation_data"]["electronic_postmark_id"] = ""
-                    data["interfactura_cancellation_data"]["sat_uuid"] = r["uuid_postmark"]
-                    data["interfactura_cancellation_data"]["cancellation_reason"] = r["cat_motivo_cancelacion"] if r["cat_motivo_cancelacion"] else ""
-                    new_uuid_sat_id_cancel_data.append(f"{r['new_uuid_sat_cancel']}|{electronic_postmark[0]['tracking_folio']}|{electronic_postmark[0]['electronic_postmark_id']}")
-
-                data["interfactura_cancellation_data"]["new_uuid_sat"].clear()
-                data["interfactura_cancellation_data"]["new_uuid_sat"].extend(new_uuid_sat_id_cancel_data)
-            case _:
-                if data.get("interfactura_cancellation_data").get("new_uuid_sat"):
-                    for new_uuid in data.get("interfactura_cancellation_data").get("new_uuid_sat"):
-                        cfdi_repository.cfdi_add_relationship(
-                            CfdisRelationship(**{
-                                "cfdi_relationship_id": uuid7(),
-                                "document_id": new_uuid,
-                                "related_document_id": data.get("general_cancellation_data").get("document_uuid"),
-                                "cat_document_type_id": data.get("interfactura_cancellation_data").get("type_doc_uuid"),
-                                "is_cancellation": True,
-                            })
-                        )
-
-                electronic_postmark = electronic_postmark_repository.generate_electronic_postmark_data(
-                    data.get("general_cancellation_data").get("document_uuid"),
-                    data.get("interfactura_cancellation_data").get("type_doc_uuid"),
-                    "BAJA"
-                )
-
-                data["general_cancellation_data"]["request_id"] = electronic_postmark[0]["tracking_folio"]
-                data["general_cancellation_data"]["electronic_postmark_id"] = electronic_postmark[0]["electronic_postmark_id"]
-                data["interfactura_cancellation_data"]["sociedad_emisora_uuid"] = result[0]["company_id"]
-                data["interfactura_cancellation_data"]["sat_uuid"] = result[0]["uuid_postmark"]
-                data["interfactura_cancellation_data"]["cancellation_reason"] = result[0]["cat_motivo_cancelacion"] if \
-                    result[0]["cat_motivo_cancelacion"] else ""
+        # Procesar según tipo de cancelación
+        _process_cancellation_type(data, context, result, repositories)
         
-        request_id = context.get("request_id", "")
-        logger.info(f"Event name: {event} - request_id: {request_id} - response: {data}")
-        if "cancellation_type" in data:
-            del data["cancellation_type"]
-        DOMAIN_EVENTS[event][0]["data"] = deep_type_to_string(data)
-        
-        return Ok("Cancelled document successfully")
+        # Finalizar procesamiento
+        return _finalize_cancellation(data, context)
+
 
 @register_action("billing-collect.document.set-uncollectible.in")
 def set_uncollectible(data, context):
@@ -1366,7 +1256,7 @@ def force_cancel_document(data, context):
                             }
                         )
                     # reestablecer el saldo de la factura
-                    balance_invoice = invoice_repository2.get_by_id(data.get("general_cancellation_data").get("document_uuid")).total
+                    balance_invoice = invoice_repository2.get_by_id(data.get("general_cancellation_data").get("document_uuid"), "invoice_id").total
                     logger.debug(f"force cancel invoice: balance_invoice: {balance_invoice}")
                     invoice_repository.update_balance_column(data.get("general_cancellation_data").get("document_uuid"), balance_invoice)
                 except Exception as e:
@@ -1464,4 +1354,172 @@ def check_postmark_out(data, context):
         }
         response = document_cancellation(json, context)
         return response
+
+
+def _initialize_repositories(session_manager):
+    """Inicializa todos los repositorios necesarios."""
+    return {
+        'invoice': InvoiceRepository(Invoices, session_manager),
+        'cfdi': CFDIRepository(session_manager),
+        'electronic_postmark': ElectronicPostmarkRepository(session_manager),
+        'invoice_fixed_data': InvoiceFixDataRepository(InvoiceFixData, session_manager),
+        'credit_note_fixed_data': CreditNoteFixedDataRepository(session_manager)
+    }
+
+
+def _process_document_cancellation(data, context, repositories):
+    """Procesa la cancelación según el tipo de documento."""
+    doc_type = data.get("interfactura_cancellation_data").get("type_doc_uuid")
     
+    if doc_type == DocumentTypes.FACTURA.value:
+        return _process_invoice_cancellation(data, context, repositories)
+    elif doc_type == DocumentTypes.NOTA_CREDITO.value:
+        return _process_credit_note_cancellation(data, context, repositories)
+    else:
+        return Err(ErrorCode.NOT_SUPPORTED_DOCUMENT.value)
+
+
+def _process_invoice_cancellation(data, context, repositories):
+    """Procesa la cancelación de una factura."""
+    invoice_repo = repositories['invoice']
+    cfdi_repo = repositories['cfdi']
+    
+    # Verificar si la factura ya fue usada
+    document_uuid = data["general_cancellation_data"]["document_uuid"]
+    if not invoice_repo.check_invoice_usage(document_uuid).value:
+        return Err(ErrorCode.INVOICE_ALREADY_USED.value)
+    
+    # Determinar el tipo de cancelación y procesar
+    cancellation_type = data.get("cancellation_type", "")
+    status = _get_invoice_cancellation_status(cancellation_type)
+    
+    result = cfdi_repo.cancel_document(data, context, Invoices, status)
+    repositories['invoice_fixed_data'].update_date_sent_cancel(data)
+    
+    return result
+
+
+def _get_invoice_cancellation_status(cancellation_type):
+    """Determina el estatus de cancelación según el tipo."""
+    if cancellation_type == "SUST":
+        return Facturas.ENV_CANCELACION.value
+    elif cancellation_type == "":
+        return Facturas.ENV_CANCELACION.value
+    else:
+        return Facturas.CANCELADA_POR_SUSTITUCION.value
+
+
+def _process_credit_note_cancellation(data, context, repositories):
+    """Procesa la cancelación de una nota de crédito."""
+    cfdi_repo = repositories['cfdi']
+    result = cfdi_repo.cancel_document(data, context, CreditNote, NotasDeCredito.ENV_CANCELACION.value)
+    repositories['credit_note_fixed_data'].update_date_sent_cancel(data)
+    return result
+
+
+def _process_cancellation_type(data, context, result, repositories):
+    """Procesa según el tipo de cancelación."""
+    cancellation_type = data.get("cancellation_type")
+    
+    if cancellation_type == "SUST":
+        _process_substitution_cancellation(data, result, repositories)
+    else:
+        _process_regular_cancellation(data, result, repositories)
+
+
+def _process_substitution_cancellation(data, result, repositories):
+    """Procesa cancelación por sustitución."""
+    new_uuid_sat_id_cancel_data = []
+    electronic_postmark_repo = repositories['electronic_postmark']
+    
+    for r in result:
+        logger.info("RESPONSE DE R ", r)
+        logger.info(r["uuid_postmark"])
+        logger.info("------------------")
+        logger.info(r)
+
+        electronic_postmark = electronic_postmark_repo.generate_electronic_postmark_data(
+            r["new_uuid_sat_cancel"], 
+            data.get("interfactura_cancellation_data").get("type_doc_uuid"),
+            "BAJA"
+        )
+        
+        # Actualizar datos de cancelación
+        _update_cancellation_data_for_substitution(data, r)
+        
+        postmark_data = electronic_postmark[0]
+        uuid_data = f"{r['new_uuid_sat_cancel']}|{postmark_data['tracking_folio']}|{postmark_data['electronic_postmark_id']}"
+        new_uuid_sat_id_cancel_data.append(uuid_data)
+
+    data["interfactura_cancellation_data"]["new_uuid_sat"].clear()
+    data["interfactura_cancellation_data"]["new_uuid_sat"].extend(new_uuid_sat_id_cancel_data)
+
+
+def _update_cancellation_data_for_substitution(data, result_item):
+    """Actualiza los datos de cancelación para sustitución."""
+    data["general_cancellation_data"]["request_id"] = ""
+    data["general_cancellation_data"]["electronic_postmark_id"] = ""
+    data["interfactura_cancellation_data"]["sat_uuid"] = result_item["uuid_postmark"]
+    data["interfactura_cancellation_data"]["cancellation_reason"] = (
+        result_item["cat_motivo_cancelacion"] if result_item["cat_motivo_cancelacion"] else ""
+    )
+
+
+def _process_regular_cancellation(data, result, repositories):
+    """Procesa cancelación regular."""
+    _add_cfdi_relationships_if_needed(data, repositories['cfdi'])
+    
+    electronic_postmark = repositories['electronic_postmark'].generate_electronic_postmark_data(
+        data.get("general_cancellation_data").get("document_uuid"),
+        data.get("interfactura_cancellation_data").get("type_doc_uuid"),
+        "BAJA"
+    )
+    
+    _update_cancellation_data_for_regular(data, result, electronic_postmark)
+
+
+def _add_cfdi_relationships_if_needed(data, cfdi_repo):
+    """Agrega relaciones CFDI si son necesarias."""
+    new_uuid_sat = data.get("interfactura_cancellation_data", {}).get("new_uuid_sat")
+    if not new_uuid_sat:
+        return
+        
+    for new_uuid in new_uuid_sat:
+        cfdi_repo.cfdi_add_relationship(
+            CfdisRelationship(**{
+                "cfdi_relationship_id": uuid7(),
+                "document_id": new_uuid,
+                "related_document_id": data.get("general_cancellation_data").get("document_uuid"),
+                "cat_document_type_id": data.get("interfactura_cancellation_data").get("type_doc_uuid"),
+                "is_cancellation": True,
+            })
+        )
+
+
+def _update_cancellation_data_for_regular(data, result, electronic_postmark):
+    """Actualiza los datos para cancelación regular."""
+    postmark_data = electronic_postmark[0]
+    result_data = result[0]
+    
+    data["general_cancellation_data"]["request_id"] = postmark_data["tracking_folio"]
+    data["general_cancellation_data"]["electronic_postmark_id"] = postmark_data["electronic_postmark_id"]
+    data["interfactura_cancellation_data"]["sociedad_emisora_uuid"] = result_data["company_id"]
+    data["interfactura_cancellation_data"]["sat_uuid"] = result_data["uuid_postmark"]
+    data["interfactura_cancellation_data"]["cancellation_reason"] = (
+        result_data["cat_motivo_cancelacion"] if result_data["cat_motivo_cancelacion"] else ""
+    )
+
+
+def _finalize_cancellation(data, context):
+    """Finaliza el procesamiento de cancelación."""
+    event = context.get("event")
+    request_id = context.get("request_id", "")
+    
+    logger.info(f"Event name: {event} - request_id: {request_id} - response: {data}")
+    
+    if "cancellation_type" in data:
+        del data["cancellation_type"]
+        
+    DOMAIN_EVENTS[event][0]["data"] = deep_type_to_string(data)
+    
+    return Ok("Cancelled document successfully")

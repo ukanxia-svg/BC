@@ -10,7 +10,7 @@ def get_motivos_cancelacion_sat(data, context):
     with SessionManager() as session_manager:
         motivo_cancelacion_repository = CatMotivoCancelacionSatRepository(session_manager)
 
-        results = motivo_cancelacion_repository.get_motivos_cancelacion_sat()
+        results = motivo_cancelacion_repository.get_motivos_cancelacion_sat(data)
         formatted_results = [replace_to_str(result.model_dump()) for result in results]
 
         return Ok(formatted_results)

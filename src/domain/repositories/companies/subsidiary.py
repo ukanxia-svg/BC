@@ -55,6 +55,11 @@ class SubsidiariesRepository(BaseRepository):
         )
         self.session_manager.session.execute(query)
         self.session_manager.session.flush()
+        
+    def find_by_id(self, subsidiary_id: str) -> Subsidiaries:
+        statement = select(Subsidiaries).where(Subsidiaries.subsidiary_id == subsidiary_id)
+        result = self.session_manager.session.execute(statement).scalars().first()
+        return result
 
     def list_subsidiaries(self, subsidiary_data: Optional[str] = None, subsidiary_type_id=None):
         query = (

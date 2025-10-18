@@ -1,3 +1,4 @@
+from domain.entities.catalogs.cat_formapago_sat import CatFormaPagoSat
 from domain.entities.catalogs.cat_status import CatStatus
 from domain.entities.catalogs.object_status import ObjectStatus
 from domain.repositories.base_repository import BaseRepository
@@ -25,9 +26,21 @@ class SearchableRepository(BaseRepository):
                 elif isinstance(field_type, type):
                     base_type = field_type
                 if base_type is str:
-                    search_conditions.append(
-                        getattr(self.model, field_name).ilike(f"%{search_query}%")
-                    )
+                    if isinstance(search_query, str):
+                        search_conditions.append(
+                            getattr(self.model, field_name).ilike(f"%{search_query}%")
+                        )
+                    elif field_name == search_query.get("field_name"):
+                        match search_query.get("condition"):
+                            case 'isnot':
+                                if search_query.get('value') == "null":
+                                    search_conditions.append(
+                                    getattr(self.model, field_name).isnot(None)
+                                )
+                                else: 
+                                    search_conditions.append(
+                                        getattr(self.model, field_name).isnot(f"{search_query.get('value')}")
+                                    )
                 elif get_origin(base_type) is tuple and any(
                     arg is str for arg in get_args(base_type)
                 ):
@@ -54,6 +67,8 @@ class SearchableRepository(BaseRepository):
             )
 
     def perform_search(self, search_query):
+        if(self.model == CatFormaPagoSat):
+                search_query= {"field_name": "formapago_sat", "condition":"isnot", "value": "null"}
         builder = QueryBuilder(self.model)
         self.add_joins(builder)
         self.add_conditions(builder, search_query)

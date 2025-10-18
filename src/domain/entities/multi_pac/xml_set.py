@@ -1,7 +1,6 @@
 from typing import List, Optional
 from pydantic import BaseModel
-from sqlmodel import Field, Relationship
-from ..base_entity import ModelBase
+from sqlmodel import Field
 
 
 class Traslado(BaseModel):
@@ -127,6 +126,8 @@ class Header(BaseModel):
     retencion_local : Optional[ImpuestoRetencionLocal] = Field(default={}, alias="impuesto_local")
     manual_send: bool = Field(default=False, alias="manual_send")
     condicion_pago: str = Field(None, alias="condicion_pago")
+    format_stamp: bool = Field(default=False, alias="format_stamp")
+    request_input_id: str = Field(None, alias="request_input_id")
 
 class ElectronicPostmarkSend(BaseModel):
     electronic_postmark_id: str = Field(None, alias="electronic_postmark_id")

@@ -3,7 +3,7 @@ import os
 from enum import Enum, unique
 from collections import namedtuple
 
-Information: namedtuple = namedtuple("Information", ["data", "context", "domain_events"])
+Information: namedtuple = namedtuple("Information", ["data", "context", "domain_events", "tools"])
 DB_SECRET_NAME = os.environ["DB_SECRET_NAME"]
 S3_BUCKET_CREDIT_NOTES = os.environ.get("S3_BUCKET_CREDIT_NOTES", "")
 S3_BUCKET_INVOICES = os.environ.get("S3_BUCKET_INVOICES", "")
@@ -12,9 +12,13 @@ JWT_SECRET_NAME = os.environ.get("JWT_SECRET_NAME", "")
 TZ = os.environ.get("TZ", "America/Mexico_City")
 MAX_ROWS = int(os.environ.get("MAX_ROWS", 50))
 
-SCHEMA_BILLING = "BILLING-COLLECT"
+SCHEMA_BILLING_MONGO = "BILLING-COLLECT"
+SCHEMA_BILLING = "core"
 
 DOMAIN_BILLING_UUID = '06736565-d281-7f74-8000-3db5bf2e9707'
+
+class FormatDate(Enum):
+    RFC = "01922bd5-20ad-721c-a4ba-b4c3c0b40987"
 
 class Order(Enum):
     ASC = 1
@@ -24,9 +28,12 @@ class CatDocumentTypes(Enum):
     FACTURA = "019051c3-b390-7e3a-bf88-1eb4b8bd424d"
     NOTA_DE_CREDITO = "019051c3-b390-7c16-b831-b7bd3c09d360"
     PAGO = "019051c3-b390-7982-b6e0-2707a9a42fc1"
+    COMPLEMENTO_DE_PAGO = "019051c3-b390-7faf-a84d-78e713820ded"
 
 class OkCode(Enum):
     INVOICE_SUCCESS = "Invoice created successfully"
+    CUSTOMER_ACTIVATED_SUCCESS = "The client has been activated successfully"
+    PAYMENT_SUPPLEMENT_SENT_TO_MULTIPAC_MESSAGE = "REP: Sending payment supplement info to multipac"
 
 class ErrorCode(Enum):
     UNEXPECTED_ERROR = "unexpected_error"
@@ -53,6 +60,8 @@ class ErrorCode(Enum):
     NOT_SUPPORTED_DOCUMENT = "Documento no reconocido"
     MISSING_UUID_POSTMARK = 'Missing uuid_postmark attribute'
     CFDI_ALREADY_CANCELLED = "CFDI already cancelled"
+    INVALID_RELATION = "El Tipo de relación de factura no existe"
+    DIFFERENT_CLIENT = "Cliente de factura a relacionar no es el mismo cliente a facturar"
 
 class ActionTypes(Enum):
     CREDIT_NOTES_SEARCH = "credit_notes_search"
@@ -176,6 +185,9 @@ class OperationType(Enum):
 SOCIETY_DEFAULT = '500'
 
 NOTIFICATION_PROMISSORY = 'application_promissory_notes'
+NOTIFICATION_PROMISSORY_CREATE = 'invoice_promissory_notes_create'
+NOTIFICATION_PROMISSORY_UPDATE = 'invoice_promissory_notes_update'
+NOTIFICATION_PROMISSORY_DELETE = 'invoice_promissory_notes_delete'
 
 class CatTipoRelacionSat(Enum):
     REPLACE_CFDI_04 = "0190557a-b5f7-79d8-a460-ecde95c9bd76"
@@ -194,6 +206,115 @@ class Subjects(Enum):
 class RangeTolerance(Enum):
     MIN_AMOUNT_TOLERANCE = Decimal("1.00")
     MAX_AMOUNT_TOLERANCE = Decimal("10000.00")
+    NC_DE_DOC_RELACIONADOS_01 = "0190557a-b5f7-71cb-ad6b-35811c1e6678"
+
+@unique
+class Subjects(Enum):
+    AFECTACION_DE_INGRESOS = ("019083fa-7f82-760d-bc10-082e16060d6d", "AFECTACION_DE_INGRESOS")
+
+    def __new__(cls, id, descripcion):
+        obj = object.__new__(cls)
+        obj._value_ = id
+        obj.descripcion = descripcion
+        return obj
+
+class RetainedType(Enum):
+    MILLAR = "MILLAR"
+    PORCENTAJE = "PORCENTAJE"
+
+class Features(Enum):
+    FEATURE_FLAG_KEY = "use_refactored_invoice_flow"
+    FEATURE_FLAG_CREATE_PAYMENT_SUPPLEMENT = "use_create_payment_supplement"
+    FEATURE_FLAG_BATCH_KEY = "use_builder_invoice_batch"
+    FEATURE_FLAG_NEW_SERVICE = "use_new_service_invoice"
+    FEATURE_VARIABLE_CUSTOMER = "use_variables_customer"
+    
+class TaxFlow(Enum):
+    """Flujo del impuesto: se transfiere al cliente o se retiene."""
+    TRANSFERRED = "Trasladado"
+    WITHHELD    = "Retenido"
+
+class FactorType(Enum):
+    """Tipo de factor según catálogo c_TipoFactor del SAT."""
+    RATE    = "Tasa"
+    QUOTA   = "Cuota"
+    EXEMPT  = "Exento"
+
+
+OPERATIONS = {
+    ">": "$gt",
+    "<": "$lt",
+    ">=": "$gte",
+    "<=": "$lte",
+    "=": "$eq",
+    "!=": "$ne"
+}
+
+PAGINATIONS_FIELDS = {
+    "asc":1,
+    "desc": -1
+}
+
+
+class OperationType(Enum):
+    """Tipos de operaciones para el manejo de documentos."""
+    ALTA = "ALTA"
+    BAJA = "BAJA"
+    REVIVIR = "REVIVIR"
+
+
+class CatTaxesIds(Enum):
+    IVA0 = ("01905718-6b15-769a-8675-18b8d69e1d86", "IVA0")
+    IVA8 = ("01905718-6b15-767f-8ca2-4ee38724100c", "IVA8")
+    IVA16 = ("01905718-6b15-7b8f-a5c1-97aebdcec55a", "IVA16")
+
+    def __new__(cls, id, descripcion):
+        obj = object.__new__(cls)
+        obj._value_ = id
+        obj.descripcion = descripcion
+        return obj
+
+class CatMetodoPagoSatIds(Enum):
+    PIP = ("0190602d-88a2-715b-a7d7-60461bc5eb36", "PIP")
+    PUE = ("0190602d-88a2-7c03-b81f-3cd79c6b84e2", "PUE")
+    PPD = ("0190602d-88a2-7811-b1a2-8001105c6e92", "PPD")
+
+    def __new__(cls, id, descripcion):
+        obj = object.__new__(cls)
+        obj._value_ = id
+        obj.descripcion = descripcion
+        return obj
+    
+REGIMENES_PERSONA_MORAL = {
+    "601": "General de Ley Personas Morales",
+    "603": "Personas Morales con Fines no Lucrativos",
+    "607": "Régimen de Enajenación o Adquisición de Bienes",
+    "610": "Residentes en el Extranjero sin Establecimiento Permanente en México",
+    "620": "Sociedades Cooperativas de Producción que optan por diferir sus ingresos",
+    "622": "Actividades Agrícolas, Ganaderas, Silvícolas y Pesqueras (Personas Morales)",
+    "623": "Opcional para Grupos de Sociedades",
+    "624": "Coordinados",
+}
+
+REGIMENES_PERSONA_FISICA = {
+    "605": "Sueldos y Salarios e Ingresos Asimilados a Salarios",
+    "606": "Arrendamiento",
+    "607": "Régimen de Enajenación o Adquisición de Bienes",
+    "608": "Demás ingresos",
+    "611": "Ingresos por Dividendos (Socios y Accionistas)",
+    "612": "Personas Físicas con Actividades Empresariales y Profesionales",
+    "614": "Ingresos por intereses",
+    "615": "Régimen de los ingresos por obtención de premios",
+    "616": "Sin obligaciones fiscales (público en general)",
+    "621": "Incorporación Fiscal",
+    "622": "Actividades Agrícolas, Ganaderas, Silvícolas y Pesqueras (Personas Físicas)",
+}
+
+APPLICATION_PAYMENT_OUT = "billing-collect.relationship-payment-invoice.created.out"
+EVENT_INVOICE_BATCH = "billing-collect.invoices-batch.create.in"
+
+class FormatStrings(Enum):
+    PAYMENT_SUPPLEMENT_DATE_FILTER_SYNTAX = "%Y-%m-%dT%H:%M:%S.%fZ"
     NC_DE_DOC_RELACIONADOS_01 = "0190557a-b5f7-71cb-ad6b-35811c1e6678"
 
 @unique

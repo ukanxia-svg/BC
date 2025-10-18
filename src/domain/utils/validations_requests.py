@@ -1,4 +1,4 @@
-from decimal import Decimal
+from decimal import ROUND_HALF_UP, Decimal
 from result import Err
 from domain.utils.response_message import ErrorMessage
 from domain.utils.constants import (
@@ -188,13 +188,24 @@ def parse_request_create_payment_invoice(request: dict) -> RequestRPaymentInvoic
         if not valid_amounts:
             return Err(ErrorMessage.NOT_MATCH_MOUNTS_PAYMENTS_INVOICES.name)
 
-    return RequestRPaymentInvoice(
-        **{"exist_exchange_rate": exist_exchange_rate, **request}
-    )
+    try: 
+        result =  RequestRPaymentInvoice(
+            **{"exist_exchange_rate": exist_exchange_rate, **request}
+        )
+        return result
+    except Exception as e:
+        return Err(str(e))
+
+def round_two_decimals(value):
+    return Decimal(value).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
 
 def is_within_amount_range(payment_amount, invoice_amount, min_tolerance, max_tolerance):
     if payment_amount is None or invoice_amount is None:
         return False
+
+    payment_amount = round_two_decimals(payment_amount)
+    invoice_amount = round_two_decimals(invoice_amount)
+
     difference = abs(payment_amount - invoice_amount)
     return min_tolerance <= difference <= max_tolerance
 

@@ -27,10 +27,12 @@ def criteria_with_operators(model, criteria):
     return filters
 
 
-class BaseRepository:
+class   BaseRepository:
     def __init__(self, model, session):
         self.session = session
         self.model = model
+        self.UPDATE_DATA = (lambda new_data, data_to_update: 
+            map(lambda key: setattr(data_to_update, key, new_data[key]), new_data))
 
     def insert(self, obj):
         self.session.add(obj)
@@ -54,6 +56,9 @@ class BaseRepository:
 
     def get_data_by_cfdi_id(self, model, cfdi_id):
         return self.session.query(model).filter(model.cfdi_id == cfdi_id).first()
+    
+    def get_data_by_regimenfiscal(self, model, regimenfiscal_sat):
+        return self.session.query(model).filter(model.regimenfiscal_sat == regimenfiscal_sat).first()
 
     def update(self, entity):
         self.session.merge(entity)
@@ -154,3 +159,17 @@ class BaseRepository:
     
     def find_by_short_name(self, model, shortName):
         return self.session.query(model).filter(model.short_name == shortName).first()
+
+    def delete_by(self, **kwargs):
+        query = self.session.query(self.model)
+        for attr, value in kwargs.items():
+            attribute = getattr(self.model, attr, None)
+            if attribute is not None:
+                query = query.filter(attribute == value)
+            else:
+                raise ValueError(
+                    f"Atributo '{attr}' no encontrado en el modelo '{self.model.__name__}'."
+                )
+            
+        query.delete(synchronize_session=False)
+        self.session.commit()
