@@ -7,7 +7,9 @@ from result import Err, Ok
 from uuid_extensions import uuid7
 
 from application.actions.custom_action import register_action
-from application.actions.notifications.notificactions import get_struct_config_notification
+from infrastructure.utils.notification import (
+    get_struct_config_notification,
+)
 from application.actions.promissory_note.promissory_note_action import \
     invoice_promissory_note_notification
 from application.events_manager import DOMAIN_EVENTS
@@ -2135,9 +2137,9 @@ def calc_retention(data, session):
                 )
 
                 if retention_invoice >= DecimalsLimits.NUMBER_FOR_RETENTION.value:
-                    percentage_retention = Decimal(0.06)
+                    percentage_retention = round(Decimal(0.06),2)
                 elif retention_invoice < DecimalsLimits.NUMBER_FOR_RETENTION.value:
-                    percentage_retention = Decimal(0.03)
+                    percentage_retention = round(Decimal(0.03),2)
 
                 tax_retention = CatTaxesRepository(session).get_by_number(
                     percentage_retention
@@ -2159,7 +2161,7 @@ def calc_retention(data, session):
                 amonto_retention = subtotal_payment * percentage_retention
 
                 logger.info("# Calcular el monto IVA")
-                amount_tax = round((subtotal_payment * invoice_data.tax_number), 2)
+                amount_tax = round((subtotal_payment * Decimal(invoice_data.tax_number)), 2)
 
                 total_amount = round(
                     (subtotal_payment + amount_tax) - amonto_retention, 2

@@ -7,8 +7,6 @@ from domain.utils.constants import SCHEMA_BILLING
 from typing import List
 from ..base_entity import ModelBase
 
-from sqlalchemy import orm
-
 
 class CfdisRelationship(ModelBase, table=True):
     __tablename__ = "cfdis_relationship"
@@ -22,6 +20,7 @@ class CfdisRelationship(ModelBase, table=True):
     cat_tiporelacion_sat_id: Optional[uuid.UUID] = Field(default=None)
     object_status_id: Optional[uuid.UUID] = Field(default=None)
     is_cancellation: Optional[bool] = Field(default=False)
+    
 
 class CreditNoteInvoice(ModelBase, table=True):
     __tablename__ = "credit_note_invoice"
@@ -35,6 +34,7 @@ class CreditNoteInvoice(ModelBase, table=True):
     subtotal_related: float = Field(default=None)
     tax_related: float = Field(default=None)
     total_related: float = Field(default=None)
+    external_id: str = Field(default=None)
     cat_document_type_id: uuid.UUID = Field(default=None)
     document_id: uuid.UUID = Field(default=None)
     receivable_class_id: uuid.UUID = Field(default=None)
@@ -165,6 +165,7 @@ class CreditNote(ModelBase, table=True):
     )
     reason_cancellation_forced: Optional[str] = Field(default=None)
     balance: str = Field(default='0')
+    external_id: str = Field(default=None)
     receivable_class_id: Optional[uuid.UUID] = Field(default=None)
     date_maturity: Optional[date] = Field(default=None)
 

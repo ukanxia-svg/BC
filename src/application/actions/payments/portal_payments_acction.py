@@ -21,15 +21,16 @@ from domain.entities.payments.bank_deposit import BankDeposit
 from domain.entities.filter import FilterBilling
 from domain.repositories.catalogs.cat_concept_payment_repository import ConceptPaymentRepository
 from domain.repositories.catalogs.cat_formapago_sat_repository import CatFormaPagoRepository
-from application.actions.notifications.notificactions import get_struct_config_notification
+from infrastructure.utils.notification import (
+    get_struct_config_notification,
+    send_notification
+)
 from domain.repositories.customer.customers import CustomerRepository
 from domain.repositories.payments.payments import (
     BankDepositRepository, CatTaxesRepository,
     IdentifiedPaymentsRepository, PaymentRepository)
 from domain.repositories.catalogs.cat_tax_repository import \
     CatTaxesRepository as CatalogCatTaxesRepository
-from application.actions.notifications.notificactions import (
-    send_notification)
 
 from application.events_manager import DOMAIN_EVENTS
 from services.bank_deposit import filter_bank_deposit_fields
@@ -663,7 +664,7 @@ def build_payment_data(context, bank_deposit):
         msjError = "Error al crear el pago: " + " Error: " + str(e)
         logger.error(msjError)
         return Err(msjError)
-           
+
     result_data = {
         "payment": payments,
         "bank_deposit": bank_deposit_out,

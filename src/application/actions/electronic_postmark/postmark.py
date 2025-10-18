@@ -15,6 +15,7 @@ from domain.utils.data_sanitization_utils import deep_type_to_string
 from infrastructure.session_manager import SessionManager
 from domain.entities.invoice.electronic_postmark import ElectronicPostmark
 from domain.repositories.invoice.invoice_request_repository import InvoiceRequestRepository
+from domain.repositories.payment_supplement.payment_supplement import PaymentComplementRepository
 from result import Ok, Err
 import os
 
@@ -35,6 +36,12 @@ def update_electronic_postmark(data, context):
             # Actualizar postmark
             status_container = _update_postmark(data, session_manager)
             data["object_status_id"] = str(status_container["object_status_id"])
+
+            document_type_id = data.get("cat_document_type_id", None)
+            if document_type_id == CatDocumentTypes.COMPLEMENTO_DE_PAGO.value:
+                logger.info("REP: Updating payment supplement with postmark data")
+                payment_supplement_repository = PaymentComplementRepository(session_manager)
+                payment_supplement_repository.update_payment_supplement_by_postmark(data)
             
             # Procesar contratos si no hay errores
             if _should_process_contracts(data):

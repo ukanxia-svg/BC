@@ -1,14 +1,16 @@
 import copy
+import logging
+from datetime import datetime, timedelta
 from uuid_extensions import uuid7
 from decimal import Decimal
-from application.Mappers.DetailsMapper import map_to_detail
-from application.Mappers.xml.BodyMapper import map_to_body_xml
-from application.Mappers.xml.ElectronicPostmarkMapper import map_to_electronic_postmark_xml
-from application.Mappers.xml.FixedDataMapper import map_to_fixed_data_xml
-from application.Mappers.xml.GeneralPublicMapper import map_to_general_public_xml
-from application.Mappers.xml.HeaderMapper import map_to_header_xml
-from application.factories.TaxPipelineFactory import build_pipeline
-from domain.aggregates.InvoiceAggregate import InvoiceAggregate
+from application.Mappers.details_mapper import map_to_detail
+from application.Mappers.xml.body_mapper import map_to_body_xml
+from application.Mappers.xml.electronic_postmark_mapper import map_to_electronic_postmark_xml
+from application.Mappers.xml.fixed_data_mapper import map_to_fixed_data_xml
+from application.Mappers.xml.general_public_mapper import map_to_general_public_xml
+from application.Mappers.xml.header_mapper import map_to_header_xml
+from application.factories.tax_pipeline_factory import build_pipeline
+from domain.aggregates.invoice_aggregate import InvoiceAggregate
 from domain.entities2.Invoices.AddendasEntity import RegistersAddendasHeaders
 from domain.entities2.Invoices.CFDIRelationshipEntity import CfdisRelationship
 from domain.entities2.Invoices.ContractInvoiceEntity import ContractInvoice
@@ -23,11 +25,12 @@ from domain.entities2.Invoices.XmlEntity import XmlEntity
 from domain.entities2.strategies.taxes.ContractAmountCalculationStrategy import ContractAmountCalculationStrategy
 from domain.entities2.strategies.taxes.TotalTrasladadoStrategyStrategy import TotalTrasladadoStrategy
 from domain.utils.business_constants import Business_constants
-from domain.utils.constants import CatDocumentTypes, CatTipoRelacionSat, ErrorCode
+from domain.utils.constants import DEFAULT_BLOCK_DAYS, DEFAULT_CREDIT_DAYS, CatDocumentTypes, CatTipoRelacionSat, ErrorCode
 from domain.utils.status_enums import DocumentTypes, Generico
 from domain.validators.contract_validator import ContractValidator
 from domain.validators.xml_validator import XMLValidator
 
+logger = logging.getLogger(__name__)
 class InvoiceBuilder:
     def __init__(self, data: dict, repositories: dict):
         self.email = data.get("email", "")
@@ -44,6 +47,48 @@ class InvoiceBuilder:
             details=[],
             data=data,
         )
+        
+        self._initialize_dates()
+
+    def _initialize_dates(self):
+        """
+        Inicializa las fechas de la factura (fecha de vencimiento y bloqueo).
+        Se ejecuta automáticamente en el constructor.
+        """
+        base_date = datetime.now()
+        customer_id = self.aggregate.data.get("invoice_fixed_data", {}).get("customer_id")
+        subsidiary_id = self.aggregate.data.get("subsidiary_id")
+        
+        if not customer_id or not subsidiary_id:
+            logger.warning(f"Missing customer_id ({customer_id}) or subsidiary_id ({subsidiary_id}), using default credit/block days")
+            self.aggregate.invoice.date_maturity = base_date + timedelta(days=DEFAULT_CREDIT_DAYS)
+            self.aggregate.invoice.date_block_customer = base_date + timedelta(days=DEFAULT_BLOCK_DAYS)
+            return
+        
+        # Obtener días de crédito
+        credit_days = self.repositories.get("Customer").get_credit_days_config_by_customer(
+            subsidiary_id, 
+            customer_id
+        )
+        
+        if credit_days is None:
+            credit_days = DEFAULT_CREDIT_DAYS
+        
+        self.aggregate.invoice.date_maturity = base_date + timedelta(days=credit_days)
+        
+        # Obtener días de bloqueo
+        block_config = self.repositories.get("Customer").get_block_days_config_by_customer(
+            subsidiary_id, 
+            customer_id
+        )
+        
+        if block_config:
+            block_days, customer_diamond_days = block_config
+            total_block_days = (block_days or 0) + (customer_diamond_days or 0)
+        else:
+            total_block_days = DEFAULT_BLOCK_DAYS
+        
+        self.aggregate.invoice.date_block_customer = base_date + timedelta(days=total_block_days)
 
     def with_fixed_data(self):
         payload = self.aggregate.data.get("invoice_fixed_data")
@@ -87,7 +132,7 @@ class InvoiceBuilder:
             general_public.created_by = self.email
             self.aggregate.general_public = general_public
         return self
-    
+
     def with_contracts(self):
         payload = self.aggregate.data.get("contracts", [])
         releasable_amount = 0
@@ -134,10 +179,27 @@ class InvoiceBuilder:
         return self
 
     def with_amount_retained(self):
-        if self.aggregate.data.get("import_retained"):
+        amount_retained_from_details = Decimal(self.aggregate.invoice.amount_retained or "0.00")
+        
+        if amount_retained_from_details > 0:
+            total_retained_fee = Decimal("0")
+            for detail in self.aggregate.details:
+                if detail.local_tax_factor:
+                    total_retained_fee += Decimal(detail.local_tax_fee or "0")
+            
+            self.aggregate.invoice.retained_fee = total_retained_fee
+        elif self.aggregate.data.get("import_retained"):
             self.aggregate.invoice.retained_fee = Decimal(self.aggregate.data.get("import_retained",{}).get("amount_retained", "0.00"))
             self.aggregate.invoice.type_retained = self.aggregate.data.get("import_retained",{}).get("type_retained", "")
-            self.aggregate.invoice.amount_retained = self.aggregate.calculate_amount_retained()
+            
+            amount_retained_global = self.aggregate.calculate_amount_retained()
+            self.aggregate.invoice.amount_retained = str(amount_retained_global.quantize(Decimal("0.01")))
+            
+            current_total = Decimal(self.aggregate.invoice.total or "0")
+            new_total = current_total - amount_retained_global
+            self.aggregate.invoice.total = str(new_total.quantize(Decimal("0.01")))
+            self.aggregate.invoice.balance = str(new_total.quantize(Decimal("0.01")))
+        
         return self
 
     def with_electronic_postmark(self):
@@ -164,7 +226,6 @@ class InvoiceBuilder:
                 other_income.invoice_id = self.invoice_id
                 self.aggregate.other_incomes.append(other_income)
         return self
-                
 
     def with_xml(self):
         #contruccion de fixData

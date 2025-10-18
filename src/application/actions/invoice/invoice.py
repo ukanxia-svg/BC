@@ -64,7 +64,8 @@ from domain.entities.filter import (
     FilterInvoiceForCFDIRelationship,
     FilterPolicyByClassification,
     FilterStatusByObject,
-    FilterInvoicesByCompanyClientYear
+    FilterInvoicesByCompanyClientYear,
+    FilterInvoiceRequest
 )
 from domain.utils.status_enums import Generico, Taxes
 from domain.entities.contracts.contracts_invoice import ContractsInvoice
@@ -99,6 +100,7 @@ from domain.utils.rounder import round_up, to_fixed, round_up_total_sat
 import uuid
 from application.actions.invoice.invoice_mongo import insert_xml_into_mongo
 from domain.utils.flags import handle_flag
+from domain.repositories.invoice.invoice_request_repository import InvoiceRequestRepository
 
 USER_ACTIONS = "MJTH"
 IS_PYTEST = "PYTEST_CURRENT_TEST" in os.environ
@@ -137,7 +139,7 @@ def invoice_create(data, context):
             repository_director = RepositoryDirector(session=session_manager.session)
             context["session"] = session_manager.session
             # TODO: Mejorar el uso de multiples repositorios
-            use_case = CreateInvoiceUseCase(repository_director.get_many(["Invoice", "OtherIncome", "Contract", "ElectronicPostmark", "CatInvoicesOuterId", "Subsidiary"]))
+            use_case = CreateInvoiceUseCase(repository_director.get_many(["Invoice", "OtherIncome", "Contract", "ElectronicPostmark", "CatInvoicesOuterId", "Subsidiary", "Customer"]))
             return use_case.execute(data, context)
     except Exception as e: 
         return Err(str(e))
@@ -452,17 +454,29 @@ def validate_balance_contract(contract_id, amount_to_bill, pSession_manager, rel
         invoiced_amount = Decimal(contract_data.get("invoiced_amount", 0))
         overbill_authorization = contract_data.get("overbill_authorization", False)
         overbill_amount = Decimal(contract_data.get("overbill_amount") or 0)
+        logger.info(f"validate_balance_contract: - contract_name = {contract_name}")
+        logger.info(f"contract_amount = {contract_amount}")
+        logger.info(f"invoiced_amount = {invoiced_amount}")
+        logger.info(f"overbill_authorization = {overbill_authorization}")
+        logger.info(f"overbill_amount = {overbill_amount}")
 
         saldo_disponible = contract_amount - invoiced_amount
+        logger.info(f"saldo_disponible = {saldo_disponible}")
+        logger.info(f"releasable_amount = {releasable_amount}")
         total_permitido = saldo_disponible + Decimal(releasable_amount)
+        logger.info(f"total_permitido = {total_permitido}")
 
         if overbill_authorization:
             total_permitido += overbill_amount
+            logger.info(f"Con overbill authorization: TOTAL = {total_permitido}")
 
-        if saldo_disponible < 0 and not overbill_authorization:
+        if total_permitido <= 0:
             total_permitido = Decimal(releasable_amount)
+            logger.info(f"Con saldo disponible <= 0: TOTAL = {total_permitido}")
 
         has_balance = Decimal(amount_to_bill) <= total_permitido
+
+        logger.info(f"has_balance = {has_balance}")
 
     return has_balance, contract_name
 
@@ -979,13 +993,23 @@ def invoices_list(data, context):
             filter = FilterBilling(**data)
             if filter.action_type == "credit_notes_filtered":
                 return Ok(repository.get_invoices_for_credit_notes(filter))
-
         return Ok(repository.get_invoices_by_filters(filter))
-
     except IntegrityError as e:
         logger.error(
             f"Error de integridad de datos: {e}", stack_info=True, exc_info=True
         )
+        return Err(ErrorCode.ERROR_INTEGRITY.value)
+    
+@register_action("billing-collect.invoice-request.list.in")
+def application_list(data, context):
+    try:
+        with SessionManager() as session_manager:
+            invoice_repo = InvoiceRequestRepository(session=session_manager.session)
+            filters = FilterInvoiceRequest(**data) if data else FilterInvoiceRequest()
+            results = invoice_repo.get_invoice_request_pending(filters)
+            return Ok(results)
+    except IntegrityError as e:
+        logger.error(f"Error de integridad de datos: {e}")
         return Err(ErrorCode.ERROR_INTEGRITY.value)
 
 

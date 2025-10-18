@@ -61,6 +61,14 @@ from domain.repositories.catalogs.cat_sansa_airplanes_repository import (
 from domain.repositories.catalogs.cat_sansa_rates_repository import (
     CatSansaRatesRepository,
 )
+
+from domain.entities.invoice.invoices import Invoices
+from domain.entities.invoice.invoice_details import InvoiceDetails
+from domain.entities.contracts.contracts_invoice import ContractsInvoice
+from domain.entities.payments.bank_deposit import BankDeposit
+from domain.entities.payments.payments import Payment
+from domain.entities.credit.credit import (CreditNote, CreditNoteDetail, CreditNoteInvoice)
+
 from domain.repositories.catalogs.cat_tax_repository import CatTaxesRepository
 from domain.repositories.catalogs.cat_series_repository import CatSeriesRepository
 from domain.repositories.catalogs.cat_weeks_repository import CatWeeksRepository
@@ -69,11 +77,14 @@ from domain.repositories.invoice.invoice_repository import FilteredInvoiceReposi
 from domain.repositories.Contract.filtered_contract_repository import FilteredContractRepository
 from infrastructure.repositories.Cat_Invoices_outer_id.cat_invoice_outer_id import CatInvoicesOuterIdRepository
 from infrastructure.repositories.Contracts.contract_repository import ContractRepository
+from infrastructure.repositories.Customers.customer_repository import CustomerRepository
 from infrastructure.repositories.Invoices.flat_fee_repository import FlatFeeRepository
 from infrastructure.repositories.Invoices.invoice_repository import InvoiceRepository
 from infrastructure.repositories.Electronic_Postmark.electronic_postmark import ElectronicPostmarkRepository
-from infrastructure.repositories.Other_income.other_income_repository import OtherIncomeRepository
+from infrastructure.repositories.other_income.other_income_repository import OtherIncomeRepository
 from infrastructure.repositories.Subsidiaries.subsidiary_repository import SubsidiaryRepository
+from infrastructure.repositories.Subsidiaries.subsidiary_parameters_repository import SubsidiaryParametersRepository
+
 
 MODEL_MAP = {
     "CatInvoicingTypes": CatInvoicingTypes,
@@ -110,6 +121,14 @@ MODEL_MAP = {
     "CatWeeks": CatWeeks,
     "SubsidiaryTaxes": SubsidiaryTaxes,
     "CatClaveunidadSubsidiary": CatClaveunidadSubsidiary,
+    "invoices":Invoices,
+    "invoice_details":InvoiceDetails,
+    "contracts_invoice":ContractsInvoice,
+    "bank_deposit": BankDeposit,
+    "payment": Payment,
+    "credit_note":CreditNote,
+    "credit_note_details":CreditNoteDetail,
+    "credit_note_invoice":CreditNoteInvoice
 }
 
 REPOSITORY_MAP = {
@@ -134,5 +153,15 @@ REPOSITORY_MAP = {
     "CatMotivocancelacionSat": CatMotivoCancelacionRepository,
     "CatInvoicingTypes": CatInvoiceTypeRepository,
     "FlatFee": FlatFeeRepository,
-    "OtherIncome": OtherIncomeRepository
+    "OtherIncome": OtherIncomeRepository,
+    "Customer": CustomerRepository,
+    "SubsidiaryParameters": SubsidiaryParametersRepository
 }
+
+GLOBAL_INTEGRATION_EVENTS = [
+    "PaymentAsync.register-national-payment",
+    "PaymentAsync.register-local-payment",
+    "billing-collect.update.document.in",
+    "PaymentAsync.manual-local-payment",
+]
+

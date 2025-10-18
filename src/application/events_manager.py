@@ -110,27 +110,36 @@ DOMAIN_EVENTS = {
     "billing-collect.create-payment-supplement.create.in": [
         {"event": DomainEvents.PAYMENT_SUPPLEMENT_CREATED_OUT, "data": []}
     ],
-    "billing-collect.bank-deposit.update.in": [
-        {"event": "billing-collect.new-transfer-national.created", "data": None},
-        {"event": "billing-collect.new-transfer-local.created", "data": None}
-    ],
+    "billing-collect.bank-deposit.update.in": [],
     "billing-collect.debug-payment.update.in": [
         {"event": "billing-collect.debug-payment-transfer.updated", "data": []}
     ],
-    "billing-collect.edit-payment.update.in": [
-        {"event": None, "data": []},{}
-    ],
+    "billing-collect.edit-payment.update.in": [],
     "billing-collect.payment-batch.validate.in": [
         {"event": DomainEvents.PAYMENT_SUPPLEMENT_CREATED_OUT, "data": []}
     ],
     "billing-collect.payment-record.notify.in": [],
     "billing-collect.send-payment-supplement-from-pue-invoice.create.in": [
-        {"event": DomainEvents.PAYMENT_SUPPLEMENT_CREATED_OUT, "data": []}
+        {"event": "billing-collect.send-payment-supplement-from-pue-invoice.create.out", "data": []}
     ],
     "negotiation.integration-request.response.out": [
         {"event": DomainEvents.INVOICE_CREATED_OUT, "data": ""}
     ],
-    "billing-collect.customer-associate-payment.update.in": [
+    "billing-collect.invoice-request-exchange.create.in":[
+        {"event": DomainEvents.INVOICE_CREATED_OUT, "data": ""},
+        {"event": DomainEvents.INVOICE_CREATED, "data": ""}
+    ],
+    "billing-collect.customer-associate-payment.update.in": [],
+    "billing-collect.group-payment-supplement-by-payment.create.in": [
+        {"event": "billing-collect.group-payment-supplement-by-payment.created.out", "data": []}
+    ],
+    "billing-collect.group-payment-supplement-by-customer.create.in": [
+        {"event": "billing-collect.group-payment-supplement-by-payment.created.out", "data": []}
+    ],
+    "billing-collect.payment-manual-local.create.in": [
+        {"event": "billing-collect.payment-manual-local.created", "data": []}
+    ],
+    "billing-collect.pending-proof-retention.notify.in": [
         {"event": None, "data": []}
     ],
     "billing-collect.notification-identified-payments.create.in":[],

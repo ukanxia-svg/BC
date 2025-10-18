@@ -7,7 +7,7 @@ import re
 import pendulum
 from result import Err, Ok
 from application.actions.custom_action import register_action
-from application.actions.payments.payments_action import create_relationship_payment_invoice, fill_domain_payment, fill_domain_bank_deposit
+from application.actions.payments.payments_action import create_relationship_payment_invoice
 from application.events_manager import DOMAIN_EVENTS
 from domain.entities.catalogs.cat_banking_institutions import CatBankingInstitution
 from domain.entities.catalogs.cat_concept_payment import ConceptPayment
@@ -15,7 +15,6 @@ from domain.entities.catalogs.cat_conversion_type import cat_conversion_type
 from domain.entities.catalogs.cat_formapago_sat import CatFormaPagoSat
 from domain.entities.catalogs.cat_moneda_sat import CatMonedaSat
 from domain.entities.companies.company import Company
-from domain.entities.filter import FilterBilling
 from domain.entities.invoice.invoices import Invoices
 from domain.entities.models import PaymentInvoice
 from domain.entities.payments.bank_deposit import BankDeposit
@@ -30,7 +29,7 @@ from domain.utils.response_message import ErrorMessage, OkMessage
 from domain.utils.status_enums import PagosCopan
 from infrastructure.session_manager import SessionManager
 from uuid_extensions import uuid7
-import time
+from utils.refresh_domain_events import refresh_domain_events
 
 
 logger = logging.getLogger(__name__)
@@ -194,7 +193,7 @@ def payment_batch_validate(data, context):
                             "date_invoice": str(exist_invoice[0].date_invoice),
                             "contract_name": exist_invoice[0].contract_name,
                             "balance": str(exist_invoice[0].balance),
-                            "moneda": str(exist_invoice[0].c_moneda),
+                            "c_moneda": str(exist_invoice[0].c_moneda),
                             "society": str(exist_invoice[0].society),
                             "customer_id": str(exist_invoice[0].customer_id)
                             }
@@ -220,9 +219,9 @@ def payment_batch_validate(data, context):
 
                 payment_amount = Decimal(data.get("payment",[{"amount": 0}])["amount"])
 
-                if data["payment"]["moneda"] != invoices[0]["moneda"]:
+                if data["payment"]["moneda"] != invoices[0]["c_moneda"]:
                     data_exchange = {"currency_payment_name": data["payment"]["moneda"],
-                    "currency_invoice_name": invoices[0]["moneda"]}
+                    "currency_invoice_name": invoices[0]["c_moneda"]}
                     conversion_type = validate_exchange_rate(session_manager, data_exchange)
                     if conversion_type.get('error', False):
                         return Err(str([build_error_group(
@@ -289,7 +288,7 @@ def payment_batch_validate(data, context):
 
         return Ok( {"message": OkMessage.SUCCESSFUL_OPERATION.value, "result": result})
     except Exception as e:
-        logger.debug(f"# Error: {e}")
+        logger.debug(f"# [payment_batch_validate] Error: {e}")
         return Err(str([build_error_group('INTERNAL_ERROR', 'payment.reference', [data['payment']['reference']])]))
 
 @register_action("billing-collect.payment-batch.application.in")
@@ -297,6 +296,7 @@ def payment_batch_application(data, context, tools):
     try:
         logger.info(f"# Aplicación de Pagos batch, archivo: {data['batch_file_name']}")
         logger.info(f"#1. Inicia Aplicación Pagos batch: {data}")
+        refresh_domain_events(context['event'])
         _bank_deposit = ''
         date_applied = ''
         _error = basic_validation(data)
@@ -369,7 +369,8 @@ def payment_batch_application(data, context, tools):
             ]
             if len(invoices) == len(data["payment_invoice"]):
                 ''' Validamos que las facturas pertenezcan al mismo cliente y compañia'''
-                invoice_message = validate_invoice(invoices, company.society, customer[0].get("customer_id"))
+                clean_invoice = [dict(row._mapping) for row in invoices[0]]
+                invoice_message = validate_invoice(clean_invoice, company.society, customer[0].get("customer_id"))
                 if invoice_message:
                     logger.error(f"# Error al validar las facturas: {invoice_message}")
                     return Err(str([build_error_group(
@@ -395,19 +396,31 @@ def payment_batch_application(data, context, tools):
             Existe la Forma de Pago
             '''
             reference_bankfeed = data["payment"]["reference"].zfill(10)
-            _payment_data =  BaseRepository(Payment, session_manager.session).find_by( 
-                                    payment_date=datetime.strptime(data["payment"]["payment_date"], '%d/%m/%Y').date(), 
-                                    reference_bankfeed=reference_bankfeed,
-                                    company_id=company.company_id)
 
-            excluded_ids = [PagosCopan.CANCELADO.value, PagosCopan.DEPURADO.value, PagosCopan.CANCELADO_POR_OTRO_DOCUMENTO.value]
-            payment_data = [item for item in _payment_data if str( item.object_status_id) not in excluded_ids]
+            payment_year = datetime.strptime(data["payment"]["payment_date"], "%d/%m/%Y").year
+            repo = BaseRepository(Payment, session_manager.session)
+
+            _payment_data = repo.find_by_year(
+                "payment_date",
+                payment_year,
+                reference_bankfeed=reference_bankfeed,
+                company_id=company.company_id,
+            )
+
+            excluded_ids = [
+                PagosCopan.CANCELADO.value,
+                PagosCopan.DEPURADO.value,
+                PagosCopan.CANCELADO_POR_OTRO_DOCUMENTO.value,
+            ]
+            payment_data = [item for item in _payment_data if str(item.object_status_id) not in excluded_ids]
+
+
             if payment_data:
                 logger.error(f"# El pago con Referencia: {data['payment']['reference']} ya existe")
                 return Err(str([build_error_group(
                     ErrorMessage.PAYMENT_EXIST.value,
                     'payment.reference',
-                    []
+                    [data['payment']['reference']]
                 )]))
             else: 
                 '''Se genera las validaciones y objetos para el nuevo pago'''
@@ -426,7 +439,7 @@ def payment_batch_application(data, context, tools):
                 new_payment["bank_link"] = data["payment"]["bank_link"]
                 new_payment["serial_number"] = data["payment"]["serial_number"]
                 new_payment["total_amount"] = data["payment"]["amount"]
-                new_payment["reference_bankfeed"] = data["payment"]["reference"]
+                new_payment["reference_bankfeed"] = reference_bankfeed  
                 new_payment["financial_expense"] = data["payment"].get("financial_expense", "0")
                 new_payment["subsidiary_id"] = invoices[0][0].subsidiary_id
                 new_payment["cat_tax_id"] = invoices[0][0].iva_cat_taxes_id
@@ -1057,7 +1070,7 @@ def create_payment(data, session_manager):
 def validate_invoice(invoices, company_society, customer_id):
     try:
         logger.debug(f"# Validación en las facturas")
-        company_diff, customers_diff, currency_diff = zip(*set((item_invoice[0].society, str(item_invoice[0].customer_id), item_invoice[0].c_moneda) for item_invoice in invoices))
+        company_diff, customers_diff, currency_diff = zip(*set((item_invoice["society"], str(item_invoice["customer_id"]), item_invoice["c_moneda"]) for item_invoice in invoices))
         customers_diff = list(customers_diff)
         company_diff = list(company_diff)
         currency_diff = list(currency_diff)
@@ -1084,6 +1097,7 @@ def validate_invoice(invoices, company_society, customer_id):
     
     except Exception as e:
         logger.error(f"# Error en validate_invoice: {e}")
+        return {"error": str(e)}
 
 def validate_company(rfc, session_manager):
     try:
@@ -1102,7 +1116,11 @@ def validate_company(rfc, session_manager):
 
     except Exception as e:
         logger.info(f"# Error validate_company: {e}")
-        return e
+        return build_error_group(
+                ErrorMessage.COMPANY_NOT_EXIST.value,
+                "validate_company",
+                [e]
+            )
 
 def fill_data_relationship(session_manager, data_fill):
     try:
@@ -1462,7 +1480,6 @@ def validate_exchange_rate(session_manager, filters):
             'error': True,
             'data': str(e)
         }
-
 
 def build_error_group(error_key: str, field: str, values: list[str]):
     return {

@@ -16,6 +16,7 @@ from application.events_manager import DOMAIN_EVENTS
 from domain.entities.filter import FilterBilling
 from domain.entities.payments.bank_deposit import BankDeposit
 from domain.entities.payments.payments import Payment
+from domain.repositories.base_repository import BaseRepository
 from domain.repositories.payments.payment_transfer import \
     PaymentTransferRepository
 from domain.repositories.payments.payments import (
@@ -23,7 +24,7 @@ from domain.repositories.payments.payments import (
     CatTaxesRepository,
     PaymentRepository,
 )
-from domain.utils.constants import TZ, Subsidiaries
+from domain.utils.constants import TZ, Subsidiaries, Events
 from domain.utils.data_sanitization_utils import deep_type_to_string
 from domain.utils.response_message import ErrorMessage
 from domain.utils.status_enums import Pagos, PagosCopan
@@ -109,7 +110,7 @@ def debug_bank_deposit(data, context):
                 result.value
             )
 
-        return Ok("Debug correcto")
+        return Ok(f"Update correcto - {datetime.now().isoformat()}")
     except Exception as e:
         logger.error(f"\nError at debug_payment: {str(e)}, data: {data}\n")
         return {"error": str(e)}
@@ -123,17 +124,19 @@ def associate_customer(data, context):
             "associate_customer", "associate_customer", data, context
         )
 
-        event, data_out = result.value 
+        event, data_out, external_id = result.value 
 
         logger.info("Associate customer data OUT: %s",
         json.dumps(result.value, indent=4, default=str))
 
-        DOMAIN_EVENTS[context["event"]][0]["event"] = event
-        DOMAIN_EVENTS[context["event"]][0]["data"] = deep_type_to_string(
-            data_out
-        )
+        if external_id or event == Events.TRANSFER_DESASSOCIATE_CUSTOMER.value:
+            DOMAIN_EVENTS[context["event"]] = [
+                {"event": event, "data": deep_type_to_string(data_out)}
+            ]
 
-        return Ok("associate correctly")
+            return Ok("associate correctly")
+
+        return Err("Pago no tiene external_id")
     except Exception as e:
         logger.error(f"\nError at associate_customer: {str(e)}, data: {data}\n")
         return {"error": str(e)}
@@ -193,7 +196,6 @@ def _process_single_payment(payment):
         return total_amount_error
     
     _process_operation_number(payment)
-    _process_exchange_type(payment)
     
     return None
 
@@ -226,19 +228,6 @@ def _process_operation_number(payment):
             else 0
         )
 
-
-def _process_exchange_type(payment):
-    if _has_exchange_type(payment):
-        payment["exchange_type"] = (
-            Decimal(payment["exchange_type"])
-            if is_valid_int(payment["exchange_type"])
-            else 0
-        )
-
-def _has_exchange_type(payment):
-    return "exchange_type" in payment and payment["exchange_type"]
-
-
 def _handle_new_payment_data(context, new_payment):
     if new_payment:
         response = build_payment_data(context, new_payment)
@@ -256,31 +245,51 @@ def _log_successful_edit_result(results, result, context, event):
             json.dumps(result, indent=4, default=str),
         )
 
-        DOMAIN_EVENTS[context["event"]][0]["event"] = event
-        DOMAIN_EVENTS[context["event"]][0]["data"] = deep_type_to_string(result)
+        DOMAIN_EVENTS[context["event"]] = [
+            {"event": event, "data": deep_type_to_string(result)}
+        ]
 
 @register_action("billing-collect.bank-deposit.update.in")
 def payment_transfer(data, context):
     try:
+        update_origin = data.get("edit_payment_body", [])
         payments_to_update = data.get("modified_payment", [])
-        if not payments_to_update:
-            return {"error": "payments_to_update not provided"}
+
+        response = None
+        if update_origin:
+            result = execute_action(
+                "payment_transfer", "update_status_origin", update_origin, context
+            )
+
+            if isinstance(result, Ok):
+                DOMAIN_EVENTS[context["event"]] = [
+                    {"event": Events.TRANSFER_UPDATED.value, "data": deep_type_to_string(result.value)}
+                ]
+            else:
+                response = result.value
+
+            response = Ok("Pagos creados correctamente")
+
+        elif payments_to_update:
+            validation_error = _validate_and_process_payment_updates(payments_to_update)
+            if validation_error:
+                response = validation_error
+
+            isLocal = _determine_local_status(payments_to_update)
+
+            result = execute_action(
+                "payment_transfer", "payment_transfer", payments_to_update, context
+            )
+
+            processing_error = _process_payment_results(context, result, isLocal)
+            if processing_error:
+                response = processing_error
+            else:
+                response = Ok("Pagos creados correctamente")
+        else:
+            return {"error": "payments not provided"}
         
-        validation_error = _validate_and_process_payment_updates(payments_to_update)
-        if validation_error:
-            return validation_error
-        
-        isLocal = _determine_local_status(payments_to_update)
-        
-        payments = execute_action(
-            "payment_transfer", "payment_transfer", payments_to_update, context
-        )
-        
-        processing_error = _process_payment_results(context, payments, isLocal)
-        if processing_error:
-            return processing_error
-        
-        return Ok("Pagos creados correctamente")
+        return response
         
     except Exception as e:
         logger.error(
@@ -302,7 +311,6 @@ def _process_single_payment_update(payment):
         return total_amount_error
     
     _process_payment_operation_number(payment)
-    _process_payment_exchange_type(payment)
     
     return None
 
@@ -329,18 +337,6 @@ def _process_payment_operation_number(payment):
             if is_valid_int(payment["operation_number"])
             else "0"
         )
-
-
-def _process_payment_exchange_type(payment):
-    if _has_exchange_type(payment):
-        payment["exchange_type"] = (
-            payment["exchange_type"]
-            if is_valid_int(payment["exchange_type"])
-            else "0"
-        )
-
-
-
 
 def _determine_local_status(payments_to_update):
     for payment in payments_to_update:
@@ -388,15 +384,11 @@ def _handle_payment_error(payments):
 
 
 def _handle_successful_payment_events(context, result, isLocal):
-    if isLocal:
-        DOMAIN_EVENTS[context["event"]][0]["data"] = None
-        DOMAIN_EVENTS[context["event"]][1]["data"] = result.value
-    else:
-        DOMAIN_EVENTS[context["event"]][0]["data"] = (
-            deep_type_to_string(result.value)
-        )
-        DOMAIN_EVENTS[context["event"]][1]["data"] = None
+    event = Events.TRANSFER_LOCAL_CREATED.value if isLocal else Events.TRANSFER_NATIONAL_CREATED.value
 
+    DOMAIN_EVENTS[context["event"]] = [
+        {"event": event, "data": deep_type_to_string(result.value)}
+    ]
 
 def _log_payment_transfer_success(dataPayment):
     logger.info(
@@ -443,7 +435,6 @@ def build_payment_data(context, bank_deposit):
                 data["tax_amount"] = tax_amount
                 data["balance"] = round(total, 2)
                 data["payment_date"] = payment_date
-                data["exchange_type"] = "1"
                 data["description"] = data.get("concept", "")
                 data["created_by"] = context.get("email", "")
                 data["created_at"] = pendulum.now(TZ)
@@ -458,9 +449,14 @@ def build_payment_data(context, bank_deposit):
                 data_bank_deposit = BankDeposit(**filtered_data)
 
                 data_bank_deposit.bank_deposit_date = data.get("payment_date")
-                data_bank_deposit.bank_deposit_date = datetime.strptime(
-                    (payment_date), "%Y-%m-%dT%H:%M:%S.%f%z"
-                )
+                try:
+                    data_bank_deposit.bank_deposit_date = datetime.strptime(
+                        (payment_date), "%Y-%m-%dT%H:%M:%S.%f%z"
+                    )
+                    data["payment_date"] = data_bank_deposit.bank_deposit_date
+                except (ValueError, TypeError) as e:
+                    logger.error(f"Invalid payment_date format: {payment_date}, error: {e}")
+                    raise ValueError(f"Invalid payment_date format: {payment_date}")
                 data_bank_deposit.object_status_id = (
                     Pagos.ASOCIADO_COPAN.value
                     if data.get("customer_id") is not None
@@ -483,7 +479,7 @@ def build_payment_data(context, bank_deposit):
 
                 exist_bank_deposit = (
                     bank_deposit_repository.validate_bank_deposit_exist(
-                        data_bank_deposit
+                        data_bank_deposit, True
                     )
                 )
 
@@ -538,3 +534,34 @@ def build_payment_data(context, bank_deposit):
     )
 
     return Ok(result_data)
+
+@register_action("billing-collect.payment-manual-local.create.in")
+def create_payment_local(data, context):
+    try:
+        bank_deposit_id = data.get("bank_deposit_id")
+        if not bank_deposit_id:
+            return {"error": "bank_deposit not provided"}
+        result = execute_action(
+            "create_payment_local", "get_data_payment", bank_deposit_id, context
+        )
+
+        payment_id = result.value.get("payment_id", None)
+        subsidiary_id = result.value.get("subsidiary_id", None)
+        data_out = {
+            "payment": [{"payment_id": payment_id, "bank_deposit_id": bank_deposit_id}]
+        }
+
+        if result.is_ok() and payment_id:
+            event = Events.PAYMENT_ASSOCIATE.value if str(subsidiary_id) == Subsidiaries.NACIONAL.value else Events.PAYMENT_MANUAL_LOCAL.value
+
+            DOMAIN_EVENTS[context["event"]] = [
+                {"event": event, "data": deep_type_to_string(data_out)}
+            ]
+            return Ok("Payment created correctly - " + datetime.now().isoformat())
+
+        return Err("No data found for the provided bank_deposit_id")
+    except Exception as e:
+        logger.error(
+            f"\nError at create_payment_local: {str(e)}, data: {data}\n"
+        )
+        return {"error": str(e)}

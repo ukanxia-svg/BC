@@ -7,6 +7,7 @@ from domain.repositories.catalogs.cat_tax_repository import CatTaxesRepository a
 from domain.utils.validatium.src.handle_flag import handle_flag
 from application.events_manager import DOMAIN_EVENTS
 from domain.utils.constants import Features
+from domain.repositories.integration.payment_receipt import PaymentReceiptRepository
 
 logger = logging.getLogger(__name__)
 
@@ -59,10 +60,12 @@ def internal_cancelation_payment_complement(data, context):
     try:
         with SessionManager() as session_manager:
             repository = PaymentComplementRepository(session_manager)
+            repository_receipt = PaymentReceiptRepository(None, session_manager)
             paymment_complement_id = data.get("payment_complement_id", None)
             if paymment_complement_id is None:
                 return Ok({"error": "payment_complement_id not provided"})
             result = repository.internal_cancelation_payment_complement(paymment_complement_id)
+            repository_receipt.update_payment_receipt(paymment_complement_id)
             return Ok(result)
     except Exception as e:
         logger.error(
@@ -91,6 +94,7 @@ def cancelation_request_payment_supplement(data, context):
     try:
         with SessionManager() as session_manager:
             repository = PaymentComplementRepository(session_manager)
+            repository_receipt = PaymentReceiptRepository(None, session_manager)
             paymment_supplement_id = data.get("payment_supplement_id", None)
             cancelation_reason = data.get("cancelation_reason", None)
             if paymment_supplement_id is None:
@@ -112,6 +116,7 @@ def cancelation_request_payment_supplement(data, context):
                 )
             else:
                 return Ok({"error": f"Invalid cancelation reason: {cancelation_reason}"})
+            repository_receipt.update_payment_receipt(paymment_supplement_id)
             return Ok(result)
     except Exception as e:
         logger.error(
@@ -253,11 +258,14 @@ def send_payment_supplement_from_pue_invoice(data, context):
             payment_supplement_ids = data.get("payment_supplement_ids", [])
             if not payment_supplement_ids:
                 raise Exception("No payment supplement IDs provided")
+            payment_supplements = []
             for payment_supplement_id in payment_supplement_ids:
                 result = repository.send_payment_supplement_from_pue_invoice(payment_supplement_id, context)
                 if result.get("error") is not None:
+                    logger.error(f"Error sending payment supplement {payment_supplement_id}: {result['error']}")
                     continue
-                DOMAIN_EVENTS[context["event"]][0]["data"] = result
+                payment_supplements.append(result)
+            DOMAIN_EVENTS[context["event"]][0]["data"] = {"payment_supplements": payment_supplements}
             return Ok("Payment supplements sent successfully")
     except Exception as e:
         logger.error(
@@ -275,5 +283,47 @@ def get_banking_institutions_for_supplement_group(data, context):
     except Exception as e:
         logger.error(
             f"\nError at get_banking_institutions_for_supplement_group action: {str(e)}, data: {data}\n"
+        )
+        return {"error": str(e)}
+
+@register_action("billing-collect.group-payment-supplement-by-customer.create.in")
+def create_payment_supplement_group_by_customer(data, context):
+    try:
+        with SessionManager() as session_manager:
+            data_set = data.get("data", None)
+            if data_set is None:
+                return {"error": "Data not provided"}
+            repository = PaymentComplementRepository(session_manager)
+            result = repository.create_payment_supplement_group_by_customer(data_set, context)
+            folios_interfactura = result.get("folios_interfactura", [])
+            domain_event_payload_out = result.get("data", {})
+            if domain_event_payload_out.get("error") is not None:
+                return Ok(domain_event_payload_out)
+            DOMAIN_EVENTS[context["event"]][0]["data"] = domain_event_payload_out
+            return Ok({"folios": folios_interfactura})
+    except Exception as e:
+        logger.error(
+            f"\nError at create_payment_supplement_group_by_customer action: {str(e)}, data: {data}\n"
+        )
+        return {"error": str(e)}
+
+@register_action("billing-collect.group-payment-supplement-by-payment.create.in")
+def create_payment_supplement_group_by_payment(data, context):
+    try:
+        with SessionManager() as session_manager:
+            data_set = data.get("data", None)
+            if data_set is None:
+                return {"error": "Data not provided"}
+            repository = PaymentComplementRepository(session_manager)
+            result = repository.create_payment_supplement_group_by_payment(data_set, context)
+            folios_interfactura = result.get("folios_interfactura", [])
+            domain_event_payload_out = result.get("data", {})
+            if domain_event_payload_out.get("error") is not None:
+                return Ok(domain_event_payload_out)
+            DOMAIN_EVENTS[context["event"]][0]["data"] = domain_event_payload_out
+            return Ok({"folios": folios_interfactura})
+    except Exception as e:
+        logger.error(
+            f"\nError at create_payment_supplement_group_by_payment action: {str(e)}, data: {data}\n"
         )
         return {"error": str(e)}

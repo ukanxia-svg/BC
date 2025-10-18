@@ -5,6 +5,8 @@ from sqlalchemy.dialects.postgresql import TSVECTOR
 from sqlalchemy import String, Text
 from sqlalchemy.inspection import inspect
 
+from infrastructure.session_manager import SessionManager
+
 
 def get_text_columns(model):
     return [
@@ -27,7 +29,7 @@ def criteria_with_operators(model, criteria):
     return filters
 
 
-class   BaseRepository:
+class BaseRepository:
     def __init__(self, model, session):
         self.session = session
         self.model = model
@@ -52,6 +54,9 @@ class   BaseRepository:
         return entity
 
     def get_data_by_id(self, model, entity_id):
+        if isinstance(self.session, SessionManager):
+            self.session = self.session.session
+            
         return self.session.get(model, entity_id)
 
     def get_data_by_cfdi_id(self, model, cfdi_id):
@@ -173,3 +178,24 @@ class   BaseRepository:
             
         query.delete(synchronize_session=False)
         self.session.commit()
+
+    def find_by_year(self, date_field: str, year: int, **equals):
+        query = self.session.query(self.model)
+
+        date_attr = getattr(self.model, date_field, None)
+        if date_attr is None:
+            raise ValueError(
+                f"Atributo '{date_field}' no encontrado en el modelo '{self.model.__name__}'."
+            )
+
+        query = query.filter(func.extract("year", date_attr) == year)
+
+        for attr, value in equals.items():
+            column = getattr(self.model, attr, None)
+            if column is None:
+                raise ValueError(
+                    f"Atributo '{attr}' no encontrado en el modelo '{self.model.__name__}'."
+                )
+            query = query.filter(column == value)
+
+        return query.all()

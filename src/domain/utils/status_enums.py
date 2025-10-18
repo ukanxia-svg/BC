@@ -105,6 +105,10 @@ class PagosCopan(Enum):
         "0190602d-88a2-7c03-b81f-3cd79c6b84e2",
         "UNA_SOLA_EXHIBICION",
     )
+    UNA_SOLA_EXHIBICION = (
+        "0190602d-88a2-7c03-b81f-3cd79c6b84e2",
+        "UNA_SOLA_EXHIBICION",
+    )
 
     def __new__(cls, id, descripcion):
         obj = object.__new__(cls)
@@ -151,7 +155,18 @@ class Generico(Enum):
         obj.descripcion = descripcion
         return obj
 
+@unique
+class StatusInvoiceRequest(Enum):
+    PROCESADA = ("01905186-4fed-73b6-b336-fea44d4f4ae8", "PROCESADA")
+    SOLICITADA = ("01905186-a60a-79a6-8161-4789e15fe120", "SOLICITADA")
+    RECHAZADO = ("01905186-4ff0-71d6-aa80-b8dd0504bd8d", "RECHAZADO")
+    CANCELADO = ("01905186-4fed-7614-afde-31a421bf4fa9", "CANCELADO")
 
+    def __new__(cls, id, descripcion):
+        obj = object.__new__(cls)
+        obj._value_ = id
+        obj.descripcion = descripcion
+        return obj
 @unique
 class DocumentTypes(Enum):
     FACTURA = ("019051c3-b390-7e3a-bf88-1eb4b8bd424d",)
@@ -159,6 +174,10 @@ class DocumentTypes(Enum):
     RECIBO = "019051c3-b390-706d-a25f-29a45cca9203"
     PAGO = "019051c3-b390-7982-b6e0-2707a9a42fc1"
     COMPLEMENTO_DE_PAGO = "019051c3-b390-7faf-a84d-78e713820ded"
+    DOC_CANCEL = "019051c3-b390-79b9-87b8-ef32955ef5e8"
+    CARGO_DIVERSO = "019051c3-b390-7fef-a84c-78e713820deb"
+    COMPLEMENTO_IVA = "019051c3-b390-787b-a954-d7f8f3cec33f"
+    N_CREDITO_SOCIO = "019051c3-b390-7a2d-a73c-088417e62314"
     DOC_CANCEL = "019051c3-b390-79b9-87b8-ef32955ef5e8"
     CARGO_DIVERSO = "019051c3-b390-7fef-a84c-78e713820deb"
     COMPLEMENTO_IVA = "019051c3-b390-787b-a954-d7f8f3cec33f"
@@ -252,6 +271,7 @@ class CustomerAddressStatus(Enum):
         return obj
 
 
+
 @unique
 class Taxes(Enum):
     EXENTO = ("01905718-6b15-74a1-af21-3b40e607b4dd", "EXENTO")
@@ -267,6 +287,8 @@ class Taxes(Enum):
         return obj
 
 
+
+
 @unique
 class FormaPago(Enum):
     def __new__(cls, id, descripcion):
@@ -275,7 +297,11 @@ class FormaPago(Enum):
         obj.descripcion = descripcion
         return obj
 
+
     POR_DEFINIR = ("01905bd5-9693-7816-a1e3-21afa99842f8", "POR DEFINIR")
+
+
+rfc_public = ("XAXX010101000", "XEXX010101000")
 
 
 rfc_public = ("XAXX010101000", "XEXX010101000")
@@ -292,8 +318,39 @@ class StatusContracts(Enum):
         return obj
 
 
+
+
 @unique
 class Usocfdi(Enum):
+    SIN_EFECTOS_FISCALES = (
+        "01905be0-bdf1-76f1-87dc-07ff4d8ab268",
+        "SIN_EFECTOS_FISCALES",
+    )
+
+    def __new__(cls, id, descripcion):
+        obj = object.__new__(cls)
+        obj._value_ = id
+        obj.descripcion = descripcion
+        return obj
+
+
+@unique
+class receivableReserva(Enum):
+    INCOBRABLE_RESERVA = ("24d17603-5c4e-7de5-7063-951b400a0688", "INCOBRABLE_RESERVA")
+    JURIDICO_RESERVA = ("24d17603-5c4c-7de5-7063-951b400a0688", "JURIDICO_RESERVA")
+    AUDITORIA_RESERVA = ("24d17603-5c4a-7de5-7063-951b400a0688", "AUDITORIA_RESERVA")
+    PCJ_RESERVA = ("24d17603-5c4b-7de5-7063-951b400a0688", "PCJ_RESERVA")
+
+    def __new__(cls, id, descripcion):
+        obj = object.__new__(cls)
+        obj._value_ = id
+        obj.descripcion = descripcion
+        return obj
+    
+@unique
+class debtBackReserva(Enum):
+    COBRABLE = ("24d17603-5c45-7de5-7063-951b400a0688", "COBRABLE")
+    AUDITORIA_LITIGIO = ("24d17603-5c47-7de5-7063-951b400a0688", "AUDITORIA_LITIGIO")
     SIN_EFECTOS_FISCALES = (
         "01905be0-bdf1-76f1-87dc-07ff4d8ab268",
         "SIN_EFECTOS_FISCALES",
@@ -378,3 +435,20 @@ class Subjects(Enum):
         obj._value_ = id
         return obj
 
+@unique
+class ProfitabilityDestination(Enum):
+    LOCALES = "0187b3f0-3a9a-7e60-8000-000000000001"
+
+    def __new__(cls, id):
+        obj = object.__new__(cls)
+        obj._value_ = id
+        return obj
+    
+@unique
+class CampaignDetail(Enum):
+    DEFAULT = "0187b3f0-3a9a-7e60-8000-000000000001"
+
+    def __new__(cls, id):
+        obj = object.__new__(cls)
+        obj._value_ = id
+        return obj

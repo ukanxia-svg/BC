@@ -24,12 +24,27 @@ def load_actions_from_directory(
 
     for filepath in action_directory.rglob("*.py"):
         filename = filepath.name
-        if filename not in exclude_files:
-            module_name = filename[:-3]
+        
+        if filename in exclude_files:
+            continue
+        
+        module_name = filename[:-3]
+        
+        try:
             spec = importlib.util.spec_from_file_location(module_name, str(filepath))
             module = importlib.util.module_from_spec(spec)
             sys.modules[module_name] = module
             spec.loader.exec_module(module)
+        except ModuleNotFoundError as e:
+            logger.warning(f"Skipping actions module '{filename}' due to missing dependency: {e}")
+        except ImportError as e:
+            logger.warning(f"Skipping actions module '{filename}' due to import error: {e}")
+        except SyntaxError as e:
+            logger.error(f"Syntax error in actions module '{filename}': {e}")
+            raise
+        except Exception as e:
+            logger.error(f"Unexpected error loading actions module '{filename}': {e}", exc_info=True)
+            raise
 
 
 operation_name_cache = {}
@@ -55,7 +70,8 @@ def call(information):
     # Encontrar función del evento
     func = _find_event_function(event)
     if not func:
-        return Err(ErrorCode.UNSUPPORTED_EVENT.value)
+        logger.warning(ErrorCode.UNSUPPORTED_EVENT.value)
+        return
     
     # Construir contexto
     context = _build_context(information, data)
@@ -75,6 +91,9 @@ def _find_event_function(event):
     func = ACTION_MAP.get(event)
     if func:
         return func
+    
+    if not event.startswith("billing-collect"):
+        return
     
     logger.debug(f"Event {event} not found in ACTION_MAP")
     adapted_operation_name = adapt_operation_name(event)

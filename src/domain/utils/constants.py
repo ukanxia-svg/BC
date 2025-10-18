@@ -15,6 +15,11 @@ MAX_ROWS = int(os.environ.get("MAX_ROWS", 50))
 SCHEMA_BILLING_MONGO = "BILLING-COLLECT"
 SCHEMA_BILLING = "core"
 
+SEQ_INVOICE_REQUEST = "SEQ_INVOICE_REQUEST"
+SEQ_ELECTRONIC_POSTMARK = "SEQ_ELECTRONIC_POSTMARK"
+PAYMENT_SUPPLEMENT_COMPLEMENT_COUNTER = "PAYMENT_SUPPLEMENT_COMPLEMENT_COUNTER"
+PAYMENT_SUPPLEMENT_GROUP_COUNTER= "PAYMENT_SUPPLEMENT_GROUP_COUNTER"
+
 DOMAIN_BILLING_UUID = '06736565-d281-7f74-8000-3db5bf2e9707'
 
 class FormatDate(Enum):
@@ -23,6 +28,16 @@ class FormatDate(Enum):
 class Order(Enum):
     ASC = 1
     DESC = 0
+
+class FormatService(Enum):
+    PARKING = ("01", "PARKING")
+    EXCHANGE = ("02", "EXCHANGE")
+
+    def __new__(cls, id, descripcion):
+        obj = object.__new__(cls)
+        obj._value_ = id
+        obj.descripcion = descripcion
+        return obj
 
 class CatDocumentTypes(Enum):
     FACTURA = "019051c3-b390-7e3a-bf88-1eb4b8bd424d"
@@ -62,6 +77,7 @@ class ErrorCode(Enum):
     CFDI_ALREADY_CANCELLED = "CFDI already cancelled"
     INVALID_RELATION = "El Tipo de relación de factura no existe"
     DIFFERENT_CLIENT = "Cliente de factura a relacionar no es el mismo cliente a facturar"
+    SUBSIDIARY_NOT_FOUND = "El campo 'subsidiary_id' es obligatorio y no fue proporcionado o es inválido"
     ERROR_IN_DOCUMENT = "error_at_create_document"
 
 class ActionTypes(Enum):
@@ -204,6 +220,7 @@ class Subjects(Enum):
         obj.descripcion = descripcion
         return obj
     NC_DE_DOC_RELACIONADOS_01 = "0190557a-b5f7-71cb-ad6b-35811c1e6678"
+    NC_DE_DOC_RELACIONADOS_01 = "0190557a-b5f7-71cb-ad6b-35811c1e6678"
     
 class RangeTolerance(Enum):
     MIN_AMOUNT_TOLERANCE = Decimal("1.00")
@@ -329,6 +346,28 @@ class Events(Enum):
     TRANSFER_DELETED = "billing-collect.transfer.deleted"
     TRANSFER_ASSOCIATE_CUSTOMER = "billing-collect.associate-customer-transfer.updated"
     TRANSFER_DESASSOCIATE_CUSTOMER = "billing-collect.desassociate-customer-transfer.updated"
+    PAYMENT_MANUAL_LOCAL = "billing-collect.payment-manual-local.created"
+    PAYMENT_ASSOCIATE = "billing-collect.partial-payment.created.out"
+    DEBT_INVOICE = "billing-collect.debt-invoice.updated"
+    DEBT_RESERVE = "billing-collect.debt-reserve.updated"
+    DEBT_BACK = "billing-collect.debt-back.updated"
+
+DEFAULT_CREDIT_DAYS = 60
+DEFAULT_BLOCK_DAYS = 61
+
+AJUSTE_DE_INGRESOS = "AJUSTE DE INGRESOS"
+
+
+@unique
+class Subjects(Enum):
+    AFECTACION_DE_INGRESOS = ("019083fa-7f82-760d-bc10-082e16060d6d", "AFECTACION_DE_INGRESOS")
+    CANCELACION_DE_DOCUMENTOS = ("019083fa-7f82-7325-995b-928a754a1b64", "CANCELACION_DE_DOCUMENTOS")
+
+    def __new__(cls, id, descripcion):
+        obj = object.__new__(cls)
+        obj._value_ = id
+        obj.descripcion = descripcion
+        return obj
     DEBT_INVOICE = "billing-collect.debt-invoice.updated"
     DEBT_RESERVE = "billing-collect.debt-reserve.updated"
     DEBT_BACK = "billing-collect.debt-back.updated"
@@ -343,4 +382,3 @@ class Subjects(Enum):
         obj._value_ = id
         obj.descripcion = descripcion
         return obj
-    NC_DE_DOC_RELACIONADOS_01 = "0190557a-b5f7-71cb-ad6b-35811c1e6678"

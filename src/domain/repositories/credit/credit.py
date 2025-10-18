@@ -52,12 +52,13 @@ from sqlalchemy import cast, literal, update
 from domain.entities.catalogs.cat_documents_type import GeneralDocument
 
 DATE_FORMAT = "%d/%m/%Y"
+ENV_CANCELACION_ID = NotasDeCredito.ENV_CANCELACION.value
 
 class CreditNoteRepository: 
-    def __init__(self, session_manager) -> None:
+    def __init__(self, session_manager) -> None: 
         self.session_manager = session_manager
 
-    def create_credit_note(self, credit_note: CreditNote) -> CreditNote:
+    def create_credit_note(self, credit_note: CreditNote) -> CreditNote: 
         credit_note.created_at = pendulum.now(tz=TZ)
         credit_note.credit_note_date = pendulum.now(TZ).start_of('day')
         credit_note.object_status_id = NotasDeCredito.PENDIENTE_DE_RELACIONAR.value
@@ -65,11 +66,11 @@ class CreditNoteRepository:
 
     def credit_note_add(self, creditNote: CreditNote):
         creditNote.created_at = pendulum.now(tz=TZ)
-        creditNote.credit_note_date =  pendulum.now(TZ).start_of('day')
+        creditNote.credit_note_date = pendulum.now(TZ).start_of('day')
         creditNote.object_status_id = NotasDeCredito.PENDIENTE_DE_RELACIONAR.value
         self.session_manager.session.add(creditNote)
     
-    def get_credit_note_status(self, credit_note_id):
+    def get_credit_note_status(self, credit_note_id): 
         query = select(CreditNote.object_status_id).where(
             CreditNote.credit_note_id == credit_note_id
         )
@@ -79,14 +80,78 @@ class CreditNoteRepository:
             return None
         else:
             return results
-    
+        
+    def _get_last_postmark_by_cfdi_subquery(self, *, where_clauses=(), prefix="any"):
+        ranked_postmarks_sub = (
+            select(
+                ElectronicPostmark.cfdi_id.label("cfdi_id"),
+                ElectronicPostmark.tracking_folio.label(f"tracking_folio_{prefix}"),
+                func.upper(cast(ElectronicPostmark.uuid_postmark, String)).label(f"uuid_{prefix}"),
+                ElectronicPostmark.document_name.label(f"document_name_{prefix}"),
+                ElectronicPostmark.postmark_date.label(f"postmark_date_{prefix}"),
+                ElectronicPostmark.error.label(f"error_{prefix}"),
+                func.row_number()
+                    .over(
+                        partition_by=ElectronicPostmark.cfdi_id,
+                        order_by=ElectronicPostmark.postmark_date.desc(),
+                    )
+                    .label("rownum"),
+            )
+        )
+        if where_clauses:
+            ranked_postmarks_sub = ranked_postmarks_sub.where(*where_clauses)
+        ranked_postmarks_sub = ranked_postmarks_sub.subquery()
 
-    def credit_note_search(self, filter: FilterCreditNotes, page: int, page_size: int):
+        return (
+            select(
+                ranked_postmarks_sub.c.cfdi_id,
+                getattr(ranked_postmarks_sub.c, f"tracking_folio_{prefix}"),
+                getattr(ranked_postmarks_sub.c, f"uuid_{prefix}"),
+                getattr(ranked_postmarks_sub.c, f"document_name_{prefix}"),
+                getattr(ranked_postmarks_sub.c, f"postmark_date_{prefix}"),
+                getattr(ranked_postmarks_sub.c, f"error_{prefix}"),
+            )
+            .where(ranked_postmarks_sub.c.rownum == 1) 
+            .subquery()
+        )
+    
+    def _pick_latest_postmark_col(self, cancel_status_id, last_alta_subq, last_any_subq, base_name: str, label_name: str):
+        ep_col = {
+            "tracking_folio": ElectronicPostmark.tracking_folio,
+            "uuid": func.upper(cast(ElectronicPostmark.uuid_postmark, String)),
+            "document_name": ElectronicPostmark.document_name,
+        }[base_name]
+
+        return func.coalesce(
+            case(
+                (CreditNote.object_status_id == cancel_status_id, getattr(last_alta_subq.c, f"{base_name}_alta")),
+                else_=getattr(last_any_subq.c, f"{base_name}_any"),
+            ),
+            ep_col
+        ).label(label_name)
+
+
+
+    def credit_note_search(self, filter: FilterCreditNotes, page: int, page_size: int): 
         CatTaxesIva = aliased(CatTaxes, name="cat_taxes_iva")
         CatTaxesIeps = aliased(CatTaxes, name="cat_taxes_ieps")
         CatTaxesWithheldIva = aliased(CatTaxes, name="cat_taxes_withheld_iva")
         
         document_type = DocumentTypes.NOTA_CREDITO.value
+
+        last_postmark_event_subquery = self._get_last_postmark_by_cfdi_subquery(
+            where_clauses=(ElectronicPostmark.cat_document_type_id == document_type,),
+            prefix="any",
+        )
+
+        last_active_alta_postmark_subquery = self._get_last_postmark_by_cfdi_subquery(
+            where_clauses=(
+                ElectronicPostmark.operation_type == "ALTA",
+                ElectronicPostmark.object_status_id == Generico.ACTIVO.value,
+                ElectronicPostmark.cat_document_type_id == document_type,
+            ),
+            prefix="alta",
+        )
         
         related_credit_note_fixdata = (
             select(
@@ -123,11 +188,6 @@ class CreditNoteRepository:
                 CatTaxes.name.label("iva_name"),
                 CreditNote.iva_amount_withheld,
                 CreditNoteDetail.ieps_amount,
-                ElectronicPostmark.tracking_folio,
-                func.upper(func.cast(ElectronicPostmark.uuid_postmark, String)).label("uuid_postmark"),
-                ElectronicPostmark.postmark_date,
-                ElectronicPostmark.document_name,
-                ElectronicPostmark.error,
                 CreditNote.iva_cat_taxes_id,
                 CreditNoteDetail.ieps_cat_taxes_id,
                 CreditNoteDetail.withheld_iva_cat_taxes_id,
@@ -139,6 +199,22 @@ class CreditNoteRepository:
                 CatTaxesIeps.tax_percentage.label("ieps_percentage"),
                 CatTaxesWithheldIva.tax_number.label("withheld_iva_number"),
                 CatTaxesWithheldIva.tax_percentage.label("withheld_iva_percentage"),
+
+                self._pick_latest_postmark_col(
+                    ENV_CANCELACION_ID, last_active_alta_postmark_subquery, last_postmark_event_subquery,
+                    "tracking_folio", "tracking_folio"
+                ),
+                self._pick_latest_postmark_col(
+                    ENV_CANCELACION_ID, last_active_alta_postmark_subquery, last_postmark_event_subquery,
+                    "uuid", "uuid_postmark"
+                ),
+                self._pick_latest_postmark_col(
+                    ENV_CANCELACION_ID, last_active_alta_postmark_subquery, last_postmark_event_subquery,
+                    "document_name", "document_name"
+                ),
+
+                ElectronicPostmark.object_status_id.label("estatus_docs"),
+                
             )
             .select_from(CreditNote)
             .join(CreditNoteDetail, CreditNote.credit_note_id == CreditNoteDetail.credit_note_id)
@@ -147,11 +223,16 @@ class CreditNoteRepository:
             .join(InvoiceFixData, CreditNoteInvoice.invoice_id == InvoiceFixData.invoice_id)
             .join(CfdisRelationship, CreditNote.credit_note_id == CfdisRelationship.document_id, isouter=True)
             .join(related_credit_note_fixdata, related_credit_note_fixdata.c.credit_note_id_2 == CreditNote.credit_note_id, isouter=True)
-            .join(ElectronicPostmark, 
-                (CreditNote.credit_note_id == ElectronicPostmark.cfdi_id) &
-                (CreditNote.cat_document_type_id == document_type),
-                isouter=True
+            .join(
+                ElectronicPostmark,
+                (CreditNote.credit_note_id == ElectronicPostmark.cfdi_id)
+                & (ElectronicPostmark.cat_document_type_id == document_type),
+                isouter=True,
             )
+   
+
+            .join(last_postmark_event_subquery, last_postmark_event_subquery.c.cfdi_id == CreditNote.credit_note_id, isouter=True)
+            .join(last_active_alta_postmark_subquery, last_active_alta_postmark_subquery.c.cfdi_id == CreditNote.credit_note_id, isouter=True)
             .join(ObjectStatus, CreditNote.object_status_id == ObjectStatus.object_status_id)
             .join(CatStatus, ObjectStatus.cat_status_id == CatStatus.cat_status_id)
             .join(Company, CreditNote.company_id == Company.company_id)
@@ -185,11 +266,6 @@ class CreditNoteRepository:
                 Customers.name, 
                 CatMonedaSat.short_name,
                 CatMonedaSat.cat_moneda_sat_id,
-                ElectronicPostmark.tracking_folio,
-                ElectronicPostmark.uuid_postmark,
-                ElectronicPostmark.postmark_date,
-                ElectronicPostmark.document_name,
-                ElectronicPostmark.error,
                 CatTaxes.name,
                 CreditNote.iva_amount_withheld,
                 CreditNoteDetail.ieps_amount,
@@ -202,13 +278,23 @@ class CreditNoteRepository:
                 CatTaxesIeps.tax_number,
                 CatTaxesIeps.tax_percentage,
                 CatTaxesWithheldIva.tax_number,
-                CatTaxesWithheldIva.tax_percentage
+                CatTaxesWithheldIva.tax_percentage,
+                ElectronicPostmark.object_status_id,
+                ElectronicPostmark.tracking_folio,
+                ElectronicPostmark.uuid_postmark,
+                ElectronicPostmark.document_name,
+                last_postmark_event_subquery.c.tracking_folio_any,
+                last_postmark_event_subquery.c.uuid_any,
+                last_postmark_event_subquery.c.document_name_any,
+                last_active_alta_postmark_subquery.c.tracking_folio_alta,
+                last_active_alta_postmark_subquery.c.uuid_alta,
+                last_active_alta_postmark_subquery.c.document_name_alta,
             )
         )
 
         query = self._apply_credit_note_filters(query, filter) 
         
-        pagination = PaginationTest(
+        pagination = PaginationTest( 
             session=self.session_manager.session,
             query=query,
             page=page,
@@ -300,9 +386,11 @@ class CreditNoteRepository:
         if filter.uuid_postmark is not None:
             query = query.where(ElectronicPostmark.uuid_postmark == filter.uuid_postmark)
 
+        query = query.where(CreditNote.subsidiary_id == filter.subsidiary_id)
+
         return query
     
-    def get_search_credit_notes_invoices(self, filter: FilterCreditNotes):
+    def get_search_credit_notes_invoices(self, filter: FilterCreditNotes): 
         CatTaxesIva = aliased(CatTaxes, name="cat_taxes_iva")
         CatTaxesIeps = aliased(CatTaxes, name="cat_taxes_ieps")
         CatTaxesWithheldIva = aliased(CatTaxes, name="cat_taxes_withheld_iva")
@@ -408,10 +496,11 @@ class CreditNoteRepository:
             .join(Customers, CreditNote.customer_id == Customers.customer_id, isouter=True)
             .join(CreditNoteInvoice, CreditNote.credit_note_id == CreditNoteInvoice.credit_note_id)
             .join(Invoices, CreditNoteInvoice.invoice_id == Invoices.invoice_id)
-            .join(ElectronicPostmark, 
-                (CreditNote.credit_note_id == ElectronicPostmark.cfdi_id) &
-                (CreditNote.cat_document_type_id == document_type), 
-                isouter=True
+            .join(
+                ElectronicPostmark,
+                (CreditNote.credit_note_id == ElectronicPostmark.cfdi_id)
+                & (ElectronicPostmark.cat_document_type_id == document_type),
+                isouter=True,
             )
             .join(CreditNoteFixedData, CreditNote.credit_note_id == CreditNoteFixedData.credit_note_id, isouter=True)
             .join(CatRegimenfiscalSat, CreditNoteFixedData.cat_regimenfiscal_sat_id == CatRegimenfiscalSat.cat_regimenfiscal_sat_id, isouter=True)
@@ -923,7 +1012,7 @@ class CreditNoteDetailRepository:
         self.session_manager.session.add(creditNoteDetail)
 
 
-class CreditNoteFixedDataRepository:
+class CreditNoteFixedDataRepository: 
     def __init__(self, session_manager) -> None:
         self.session_manager = session_manager
 
@@ -956,7 +1045,7 @@ class CreditNoteInvoiceRepository:
     def __init__(self, session_manager) -> None:
         self.session_manager = session_manager
 
-    def add_credit_note_invoince(self, creditNoteInvoice: CreditNoteInvoice):
+    def add_credit_note_invoice(self, creditNoteInvoice: CreditNoteInvoice):
         creditNoteInvoice.created_at = pendulum.now(tz=TZ)
 
         self.session_manager.session.add(creditNoteInvoice)

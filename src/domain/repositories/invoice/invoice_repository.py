@@ -1,11 +1,13 @@
 from decimal import Decimal
 import logging
 import pendulum
+
+from uuid import UUID
 from result import Err, Ok
 from datetime import datetime
 from sqlalchemy import update
 from sqlmodel import and_, select, func, String, literal, extract, case, MetaData
-from sqlalchemy.orm import aliased, selectinload
+from sqlalchemy.orm import aliased, selectinload, load_only
 from domain.entities.customers.customer_address import CustomerAddress
 from sqlalchemy import Table, MetaData, case, cast, String, extract, literal, update
 from domain.entities.addendas.addendas import RegistersAddendasDetails, RegistersAddendasHeaders
@@ -34,7 +36,7 @@ from domain.entities.filter import FilterBilling, FilterBillingCreditNotes
 from domain.entities.models import PaymentInvoice
 from domain.entities.credit.credit import CreditNote
 from domain.entities.companies.company import Company
-from domain.utils.constants import TZ, CatTipoRelacionSat
+from domain.utils.constants import TZ, CatTipoRelacionSat, FormatService
 from domain.entities.invoice.invoices import Invoices
 from domain.utils.response_message import ErrorMessage
 from domain.entities.catalogs.cat_taxes import CatTaxes
@@ -737,9 +739,13 @@ class  InvoiceRepository(BaseRepository):
         
         # Manejar filtros especiales
         query = self._handle_special_filters(query, filters)
+
+        paginated_data = self._execute_paginated_query(query, filters)
+
+        paginated_data["totals"] = getattr(self, "_last_totals", {})
         
         # Ejecutar paginación
-        return self._execute_paginated_query(query, filters)
+        return paginated_data
    
     def get_invoices_for_credit_notes(self, filter: FilterBillingCreditNotes):
         CatTaxesIva = aliased(CatTaxes, name="cat_taxes_iva")
@@ -832,6 +838,8 @@ class  InvoiceRepository(BaseRepository):
             query = query.where(InvoiceFixData.customer_integration_id == filter.customer_integration_id)
         if filter.subsidiary_id is not None:
             query = query.where(Invoices.subsidiary_id == filter.subsidiary_id)
+
+        
         
         per_page = int(filter.page_size) if filter.page_size > 0 else 40
         page = int(filter.page) if filter.page > 0 else 1
@@ -1317,8 +1325,20 @@ class  InvoiceRepository(BaseRepository):
 
         return results
     
+    def get_invoices_for_sync_by_invoice_ids(self, invoice_ids: list) -> list:
+        """Get invoices by invoice IDs for sync purposes."""
+        invoices = self._fetch_invoices_by_invoice_ids(invoice_ids)
+        
+        results = []
+        for invoice in invoices:
+            data = self._build_invoice_sync_data(invoice)
+            results.append(data)
+
+        return results
+    
     def _fetch_invoices_by_customer_ids(self, customer_ids: list, date_from):
         """Fetch invoices for given customers from a specific date."""
+        
         return self.session_manager.session.exec(
             select(Invoices)
             .where(
@@ -1329,6 +1349,45 @@ class  InvoiceRepository(BaseRepository):
                     Facturas.PENDIENTE_DE_PAGO.value
                 ])
             )
+            .options(
+                selectinload(Invoices.link_invoices_detail),
+                selectinload(Invoices.link_invoices_fix_data)
+                    .selectinload(InvoiceFixData.customer_names),
+                selectinload(Invoices.link_invoices_fix_data)
+                    .selectinload(InvoiceFixData.customer_address)
+                    .load_only(
+                        CustomerAddress.customer_address_id,
+                        CustomerAddress.cat_customer_address_type_id,
+                        CustomerAddress.customer_name_id,
+                        CustomerAddress.cat_region_id,
+                        CustomerAddress.cat_country_id,
+                        CustomerAddress.cat_state_id,
+                        CustomerAddress.cat_city_id,
+                        CustomerAddress.cat_municipality_id,
+                        CustomerAddress.cat_zip_id,
+                        CustomerAddress.cat_neighborhood_id,
+                        CustomerAddress.object_status_id,
+                        CustomerAddress.subsidiary_id
+                    )
+                    .selectinload(CustomerAddress.link_region),
+                selectinload(Invoices.link_invoices_fix_data)
+                    .selectinload(InvoiceFixData.customer_address)
+                    .selectinload(CustomerAddress.link_country),
+                selectinload(Invoices.customer).selectinload(Customers.link_customer_name),
+                selectinload(Invoices.company),
+                selectinload(Invoices.status).selectinload(ObjectStatus.cat_status),
+                selectinload(Invoices.cat_moneda_sat),
+                selectinload(Invoices.subsidiary),
+                selectinload(Invoices.cat_tax),
+            )
+        ).all()
+
+    def _fetch_invoices_by_invoice_ids(self, invoice_ids: list):
+        uuid_ids = [UUID(iid) if isinstance(iid, str) else iid for iid in invoice_ids]
+        
+        return self.session_manager.session.exec(
+            select(Invoices)
+            .where(Invoices.invoice_id.in_(uuid_ids))
             .options(
                 selectinload(Invoices.link_invoices_detail),
                 selectinload(Invoices.link_invoices_fix_data)
@@ -1508,7 +1567,7 @@ class  InvoiceRepository(BaseRepository):
         ]
 
 
-    def _apply_invoice_filters(self, query, filters):
+    def _apply_invoice_filters(self, query, filters: FilterBilling):
         """Aplica los filtros básicos a la consulta."""
         filter_conditions = [
             (filters.company_ids, lambda q: q.where(Invoices.company_id.in_(filters.company_ids))),
@@ -1519,6 +1578,7 @@ class  InvoiceRepository(BaseRepository):
             (filters.cat_invoices_types_ids, lambda q: q.where(InvoiceClassification.cat_invoice_type_id.in_(filters.cat_invoices_types_ids))),
             (filters.contract_invoice_short, lambda q: q.where(func.upper(Contract.short_name).like(f"%{filters.contract_invoice_short.upper()}%"))),
             (filters.uuid_postmark, lambda q: q.where(ElectronicPostmark.uuid_postmark == filters.uuid_postmark)),
+            (filters.subsidiary_id, lambda q: q.where(Invoices.subsidiary_id == filters.subsidiary_id)),
         ]
         
         for condition, filter_func in filter_conditions:
@@ -1530,12 +1590,19 @@ class  InvoiceRepository(BaseRepository):
 
     def _handle_special_filters(self, query, filters):
         """Maneja filtros especiales que requieren lógica adicional."""
+    
         # Filtros de fechas
         query = self._apply_date_filters(query, filters)
         
         # Filtros de rangos
         query = self._apply_range_filters(query, filters)
-        
+
+        # calculamos los totales antes de process_type
+        totals = self._apply_counts_filters(query)
+
+        # Guardamos los totales para poder usarlos después en la respuesta final
+        self._last_totals = totals
+
         # Filtro de tipo de proceso
         if filters.process_type:
             query = self._apply_process_type_filter(query, filters)
@@ -1589,6 +1656,34 @@ class  InvoiceRepository(BaseRepository):
         
         return query
     
+    def _apply_counts_filters(self, query):
+        service_parking = self.get_all_invoice_services(FormatService.PARKING.value)
+        invoice_ids_parking = list(service_parking)
+        service_exchange = self.get_all_invoice_services(FormatService.EXCHANGE.value)
+        invoice_ids_exchange = list(service_exchange)
+
+        total_parking = (
+            self.session.session.query(func.count())
+            .select_from(query.where(Invoices.invoice_id.in_(invoice_ids_parking)).subquery())
+            .scalar()
+        )
+
+        total_exchange = (
+            self.session.session.query(func.count())
+            .select_from(query.where(Invoices.invoice_id.in_(invoice_ids_exchange)).subquery())
+            .scalar()
+        )
+
+        total_filtered = (
+            self.session.session.query(func.count())
+            .select_from(query.subquery())
+            .scalar()
+        )
+        return {
+            "total_parking": total_parking,
+            "total_exchange": total_exchange,
+            "total_records": total_filtered,
+        }
     
     def _parse_date(self, date_string):
         """Convierte string de fecha a objeto date."""

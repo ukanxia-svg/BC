@@ -1,6 +1,6 @@
-from domain.aggregates.InvoiceAggregate import InvoiceAggregate
+from domain.aggregates.invoice_aggregate import InvoiceAggregate
 
-def accountingMapper(data: dict, agg: InvoiceAggregate) -> dict:
+def accounting_mapper(data: dict, agg: InvoiceAggregate) -> dict:
     for output in data.get("invoice", []):
         inv = agg.invoice
         del output["email"]
