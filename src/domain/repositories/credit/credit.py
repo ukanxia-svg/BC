@@ -1,4 +1,5 @@
 import pendulum
+from sqlalchemy import cast
 from sqlalchemy.orm import aliased
 from domain.entities.catalogs.cat_claveunidad_sat import CatClaveunidadSat
 from domain.entities.catalogs.cat_formapago_sat import CatFormaPagoSat
@@ -71,15 +72,11 @@ class CreditNoteRepository:
         
         related_credit_note_fixdata = (
             select(
-                CreditNote.credit_note_id,  
-                func.coalesce(
-                    func.nullif(func.string_agg(CreditNoteFixedData.formatted_folio, "/"), ""),
-                    func.string_agg(CreditNoteFixedData.formatted_folio, "/")
-                ).label("cfdis_related")
+                CfdisRelationship.document_id.label("credit_note_id_2"),
+                func.string_agg(func.coalesce(CreditNoteFixedData.formatted_folio, 'SIN FOLIO'), ", ").label("related_documents"),
             )
-            .select_from(CreditNote)
-            .join(CreditNoteFixedData, CreditNoteFixedData.credit_note_id == CreditNote.credit_note_id)
-            .group_by(CreditNote.credit_note_id)
+            .outerjoin(CreditNoteFixedData, CfdisRelationship.related_document_id == CreditNoteFixedData.credit_note_id)
+            .group_by(CfdisRelationship.document_id)
         ).subquery()
         
         query = (
@@ -101,9 +98,9 @@ class CreditNoteRepository:
                 CreditNoteFixedData.name.label("cliente_name"),
                 CreditNoteFixedData.short_name.label("cliente_short_name"),
                 CreditNoteFixedData.formatted_folio.label("folio_NC"),
-                InvoiceFixData.formatted_folio.label("folio_factura"),
                 CatMonedaSat.short_name.label("moneda"),
                 CatMonedaSat.cat_moneda_sat_id,
+                CatMonedaSat.short_name.label("cat_moneda_sat_name"),
                 CatTaxes.name.label("iva_name"),
                 CreditNote.iva_amount_withheld,
                 CreditNoteDetail.ieps_amount,
@@ -115,29 +112,22 @@ class CreditNoteRepository:
                 CreditNote.iva_cat_taxes_id,
                 CreditNoteDetail.ieps_cat_taxes_id,
                 CreditNoteDetail.withheld_iva_cat_taxes_id,
-                CatMonedaSat.short_name.label("cat_moneda_sat_name"),
+                func.string_agg(InvoiceFixData.formatted_folio, ", ").label("folio_factura"),
+                related_credit_note_fixdata.c.related_documents.label("related_documents"),
                 CatTaxesIva.tax_number.label("iva_number"),
                 CatTaxesIva.tax_percentage.label("iva_percentage"),
                 CatTaxesIeps.tax_number.label("ieps_number"),
                 CatTaxesIeps.tax_percentage.label("ieps_percentage"),
                 CatTaxesWithheldIva.tax_number.label("withheld_iva_number"),
                 CatTaxesWithheldIva.tax_percentage.label("withheld_iva_percentage"),
-                related_credit_note_fixdata.c.cfdis_related
             )
             .select_from(CreditNote)
             .join(CreditNoteDetail, CreditNote.credit_note_id == CreditNoteDetail.credit_note_id)
             .join(CreditNoteFixedData, CreditNote.credit_note_id == CreditNoteFixedData.credit_note_id)
             .join(CreditNoteInvoice, CreditNote.credit_note_id == CreditNoteInvoice.credit_note_id)
             .join(InvoiceFixData, CreditNoteInvoice.invoice_id == InvoiceFixData.invoice_id)
-             .join(
-                CfdisRelationship,
-                CfdisRelationship.document_id == CreditNote.credit_note_id,
-            )
-            .join(
-                related_credit_note_fixdata,
-                CfdisRelationship.related_document_id == related_credit_note_fixdata.c.credit_note_id,
-                isouter=True
-            )
+            .join(CfdisRelationship, CreditNote.credit_note_id == CfdisRelationship.document_id, isouter=True)
+            .join(related_credit_note_fixdata, related_credit_note_fixdata.c.credit_note_id_2 == CreditNote.credit_note_id, isouter=True)
             .join(ElectronicPostmark, 
                 (CreditNote.credit_note_id == ElectronicPostmark.cfdi_id) &
                 (CreditNote.cat_document_type_id == document_type),
@@ -151,15 +141,54 @@ class CreditNoteRepository:
             .outerjoin(CatTaxesIva, CreditNote.iva_cat_taxes_id == CatTaxesIva.cat_tax_id)
             .outerjoin(CatTaxesIeps, CreditNoteDetail.ieps_cat_taxes_id == CatTaxesIeps.cat_tax_id)
             .outerjoin(CatTaxesWithheldIva, CreditNoteDetail.withheld_iva_cat_taxes_id == CatTaxesWithheldIva.cat_tax_id)
+            .group_by(
+                CreditNote.credit_note_id,
+                CreditNote.number,
+                CreditNote.credit_note_date,
+                CreditNote.iva_amount,
+                CreditNote.company_id,
+                CreditNote.object_status_id,
+                CreditNote.subtotal,
+                CreditNote.total,
+                CreditNote.amount_retained,
+                CreditNote.date_cancel,
+                CreditNoteFixedData.name,
+                CreditNoteFixedData.short_name,
+                CreditNoteFixedData.formatted_folio,
+                CatStatus.name,
+                Company.name,
+                Company.short_name,
+                Company.issuing_company_id,
+                CatMonedaSat.short_name,
+                CatMonedaSat.cat_moneda_sat_id,
+                ElectronicPostmark.tracking_folio,
+                ElectronicPostmark.uuid_postmark,
+                ElectronicPostmark.postmark_date,
+                ElectronicPostmark.document_name,
+                ElectronicPostmark.error,
+                CatTaxes.name,
+                CreditNote.iva_amount_withheld,
+                CreditNoteDetail.ieps_amount,
+                CreditNote.iva_cat_taxes_id,
+                CreditNoteDetail.ieps_cat_taxes_id,
+                CreditNoteDetail.withheld_iva_cat_taxes_id,
+                related_credit_note_fixdata.c.related_documents,
+                CatTaxesIva.tax_number,
+                CatTaxesIva.tax_percentage,
+                CatTaxesIeps.tax_number,
+                CatTaxesIeps.tax_percentage,
+                CatTaxesWithheldIva.tax_number,
+                CatTaxesWithheldIva.tax_percentage
+            )
         )
 
         if filter.company_id != None:
             company_ids_list = [company_id.strip() for company_id in filter.company_id.split(",")]
             query = query.where(CreditNote.company_id.in_(company_ids_list))
-        if filter.credit_note_folio_start:
-            query = query.where(ElectronicPostmark.tracking_folio >= int(filter.credit_note_folio_start))
-        if filter.credit_note_folio_end:
-            query = query.where(ElectronicPostmark.tracking_folio <= int(filter.credit_note_folio_end))
+        if filter.credit_note_folio_start and filter.credit_note_folio_end:
+            query = query.where(ElectronicPostmark.tracking_folio.between(int(filter.credit_note_folio_start), int(filter.credit_note_folio_end)))
+        elif filter.credit_note_folio_start:
+            query = query.where(ElectronicPostmark.tracking_folio == int(filter.credit_note_folio_start))
         if filter.date_init:
             date = datetime.strptime(filter.date_init, "%d/%m/%Y").date()
             query = query.where(CreditNote.credit_note_date >= date)
@@ -313,7 +342,6 @@ class CreditNoteRepository:
                 CreditNote.iva_cat_taxes_id,
                 CreditNoteDetail.ieps_cat_taxes_id,
                 CreditNoteDetail.withheld_iva_cat_taxes_id,
-                CatMonedaSat.short_name.label("cat_moneda_sat_name"),
                 CatTaxesIva.tax_number.label("iva_number"),
                 CatTaxesIva.tax_percentage.label("iva_percentage"),
                 CatTaxesIeps.tax_number.label("ieps_number"),

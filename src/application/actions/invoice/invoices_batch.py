@@ -428,6 +428,7 @@ def defaultInvoiceJson(new_row):
 
 def validateDetail(detail):
     columns = {
+        "description": "Falta concepto",
         "cat_claveunidad_sat_id": "Calve de unidad incorrecta",
         "cat_producto_servicio_id": "producto_servicio incorrecto",
     }

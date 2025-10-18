@@ -14,7 +14,7 @@ class InvoiceClassification(ModelBase, table=True):
     __table_args__ = {"schema": SCHEMA_BILLING, "extend_existing": True}
     invoice_classification_id: uuid.UUID = Field(primary_key=True, default=None)
     invoice_id: uuid.UUID = Field(default=None, foreign_key=f"{SCHEMA_BILLING}.invoices.invoice_id")
-    cat_invoice_type_id: uuid.UUID = Field(default=None, foreign_key=f"{SCHEMA_BILLING}.cat_invoice_types.cat_invoice_type_id")
+    cat_invoice_type_id: uuid.UUID = Field(default=None, foreign_key=f"{SCHEMA_BILLING}.cat_invoice_types.cat_invoice_type_id", index=True)
     cat_invoice_subcategory_id: uuid.UUID = Field(default=None, foreign_key=f"{SCHEMA_BILLING}.cat_invoice_subcategories.cat_invoice_subcategory_id")
     cat_invoice_operation_class_id: uuid.UUID = Field(default=None, foreign_key=f"{SCHEMA_BILLING}.cat_invoice_operation_class.cat_invoice_operation_class_id")
     cat_payment_invoice_id: uuid.UUID = Field(default=None, foreign_key=f"{SCHEMA_BILLING}.cat_payment_invoice.cat_payment_invoice_id")

@@ -1,3 +1,43 @@
+## 0.148.13 (2025-02-17)
+
+### Fix
+
+- se quitan calculos en la funcion de sansa
+
+## 0.148.12 (2025-02-14)
+
+### Fix
+
+- **ieps**: se quita validación de exento en ieps
+
+## 0.148.11 (2025-02-14)
+
+### Fix
+
+- **iva-exento**: se corrige validacion de iva exento en body del json de salida
+
+## 0.148.10 (2025-02-14)
+
+### Fix
+
+- **bugs**: Se resuelven bugs del 10 de febrero
+- **bugs**: se resuelven bugs del 10 de febrero
+- **enero**: se arregla la query del listado de notas para que puedas ver el mes de enero
+- **query-de-documentos-relacionados**: se arregla la query de los documentos relacionados
+- **folios**: se arregan los folio inicial y final en notas de credito
+
+## 0.148.9 (2025-02-14)
+
+### Fix
+
+- se refactoriza query para consulta de facturas
+
+## 0.148.8 (2025-02-14)
+
+### Fix
+
+- validar que factura tenga descripcion de concepto
+
 ## 0.148.7 (2025-02-13)
 
 ### Fix
