@@ -2233,6 +2233,7 @@ class PaymentComplementRepository:
 
     def create_payment_supplement_group_by_customer(self, data, context):
         try:
+            payment_recept = PaymentReceiptRepository(None, self.session_manager)
             json_data = {"data": []}
 
             folios_interfactura = []
@@ -2380,6 +2381,7 @@ class PaymentComplementRepository:
                     updated_at=pendulum.now(TZ)
                 )
                 cfdi_relationship = self.add_cfdi_to_payment_complement(group.get("cfdi"),new_payment_supplement.payment_supplement_id, email)
+                payment_recept.create_payment_receipt_by_payment(new_payment_supplement.payment_id)
                 folios_interfactura.append(new_electronic_postmark.tracking_folio)
 
                 json_data_unit["payment_supplement_data_banking"] = foundLastPaymentSupplementDataBankingInGroup.model_dump(mode="json")
@@ -2531,6 +2533,7 @@ class PaymentComplementRepository:
 
     def create_payment_supplement_group_by_payment(self, data, context):
         try:
+            payment_recept = PaymentReceiptRepository(None, self.session_manager)
             json_data = {"data": []}
 
             folios_interfactura = []
@@ -2679,6 +2682,7 @@ class PaymentComplementRepository:
                 )
 
                 cfdi_relationship = self.add_cfdi_to_payment_complement(group.get("cfdi"),new_payment_supplement.payment_supplement_id, email)
+                payment_recept.create_payment_receipt_by_payment(new_payment_supplement.payment_id)
                 folios_interfactura.append(new_electronic_postmark.tracking_folio)
 
                 json_data_unit["payment_supplement_data_banking"] = foundLastPaymentSupplementDataBankingInGroup.model_dump(mode="json")
@@ -2830,17 +2834,7 @@ class PaymentComplementRepository:
             return
         
         for entity_id in cfdi_ids:
-            cfdi = CfdisRelationship(
-                cfdi_relationship_id=uuid7(),
-                document_id=payment_supplement_id,
-                related_document_id=entity_id,
-                cat_document_type_id=CatDocumentTypes.COMPLEMENTO_DE_PAGO.value,
-                date=pendulum.now(tz=TZ),
-                cat_tiporelacion_sat_id=CatTipoRelacionSat.REPLACE_CFDI_04.value,
-                object_status_id= Generico.ACTIVO.value,
-                created_by=email
-            )
-            self.session_manager.session.add(cfdi)
+            self.update_status(entity_id, payment_supplement_id, email)
         
         query = select(ElectronicPostmark.uuid_postmark)\
             .where(ElectronicPostmark.cfdi_id.in_(cfdi_ids), 
@@ -2849,3 +2843,23 @@ class PaymentComplementRepository:
         uuids_postmark = self.session_manager.session.exec(query).all()
         
         return [str(item) for item in uuids_postmark]
+    
+    def update_status(self, entity_id, payment_supplement_id, email):
+        cfdi = CfdisRelationship(
+            cfdi_relationship_id=uuid7(),
+            document_id=payment_supplement_id,
+            related_document_id=entity_id,
+            cat_document_type_id=CatDocumentTypes.COMPLEMENTO_DE_PAGO.value,
+            date=pendulum.now(tz=TZ),
+            cat_tiporelacion_sat_id=CatTipoRelacionSat.REPLACE_CFDI_04.value,
+            object_status_id= Generico.ACTIVO.value,
+            created_by=email
+            )
+        self.session_manager.session.add(cfdi)
+            
+        query = select(PaymentSupplement).where(
+            PaymentSupplement.payment_supplement_id == entity_id
+            )
+            
+        payment_supplement = self.session_manager.session.exec(query).one_or_none()
+        payment_supplement.object_status_id = PaymentSupplementStatus.ENV_CANCELACION.value

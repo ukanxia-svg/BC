@@ -5,6 +5,7 @@ import pendulum
 from datetime import datetime, timedelta
 from decimal import Decimal
 from uuid_extensions import uuid7
+from domain.entities.base_entity import mexico_current_time
 from application.useCases.create_invoice_use_case import CreateInvoiceUseCase
 from application.useCases.features.feature_use_case import FeatureUseCase
 from application.useCases.invoices.invoice_locales_use_case import InvoiceLocalesUseCase
@@ -14,6 +15,9 @@ from domain.entities.addendas.addendas import (
 )
 from domain.entities.catalogs.cat_taxes import CatTaxes
 from domain.entities.catalogs.object_status import ObjectStatus
+from domain.entities.orders.order import Order
+from domain.entities.orders.order_detail import OrderDetail
+from domain.entities.other_income.other_incomes_details import OtherIncomeDetail
 from domain.entities.credit.credit import CfdisRelationship
 from domain.entities.invoice.flat_fee import FlatFees
 from domain.entities.invoice.not_air_sales import NotAirSaleInvoices
@@ -50,6 +54,7 @@ from domain.utils.validation_data import (
 from domain.utils.get_zip_code import get_zipcode
 from infrastructure.repositories.MongoFeatures.mongo_feature_repository import FeatureFlagRepository
 from infrastructure.repositories.repository_registry import RepositoryDirector
+from infrastructure.repositories.other_income.other_income_repository import OtherIncomeRepository
 from infrastructure.session_manager import SessionManager
 from domain.entities.invoice.invoices import Invoices
 from domain.entities.invoice.invoice_details import InvoiceDetails
@@ -1399,7 +1404,9 @@ def _initialize_repositories(session_manager):
         'electronic_postmark': ElectronicPostmarkRepository(session_manager),
         'invoice_fixed_data': InvoiceFixDataRepository(InvoiceFixData, session_manager),
         'credit_note_fixed_data': CreditNoteFixedDataRepository(session_manager),
-        'invoice_locales_use_case': InvoiceLocalesUseCase({'session_manager': session_manager})
+        'invoice_locales_use_case': InvoiceLocalesUseCase({'session_manager': session_manager}),
+        'other_income_repo': OtherIncomeRepository(session_manager.session)
+        
     }
 
 
@@ -1449,12 +1456,69 @@ def _get_invoice_cancellation_status(cancellation_type):
     else:
         return Facturas.CANCELADA_POR_SUSTITUCION.value
 
+def deactivate_linked_other_income_sale_on_credit_note_cancellation(
+    credit_note_uuid: str,
+    repositories: dict,
+    user_email: str
+):
+    
+    other_income_repo = repositories['other_income_repo']
+
+    linked_other_income_details = other_income_repo.fetch_other_income_details_linked_to_credit_note(credit_note_uuid)
+    linked_order_details = other_income_repo.fetch_order_details_linked_to_credit_note(credit_note_uuid)
+
+    if not linked_other_income_details and not linked_order_details:
+        return
+
+    session_manager = repositories['session_manager']
+    db_session = session_manager.session
+    inactive_status_id = Generico.INACTIVO.value
+    timestamp_now = mexico_current_time()
+
+    parent_order_ids = set()
+    for order_detail_row in linked_order_details:
+        order_detail_row.object_status_id = inactive_status_id
+        if hasattr(order_detail_row, "updated_by"):
+            order_detail_row.updated_by = user_email
+        if hasattr(order_detail_row, "updated_at"):
+            order_detail_row.updated_at = timestamp_now
+        db_session.add(order_detail_row)
+
+        if hasattr(order_detail_row, "order_id") and order_detail_row.order_id:
+            parent_order_ids.add(order_detail_row.order_id)
+
+    if parent_order_ids:
+        parent_orders = other_income_repo.fetch_orders_by_ids(parent_order_ids)
+        for order_row in parent_orders:
+            order_row.object_status_id = inactive_status_id
+            if hasattr(order_row, "updated_by"):
+                order_row.updated_by = user_email
+            if hasattr(order_row, "updated_at"):
+                order_row.updated_at = timestamp_now
+            db_session.add(order_row)
+
 
 def _process_credit_note_cancellation(data, context, repositories):
     """Procesa la cancelación de una nota de crédito."""
     cfdi_repo = repositories['cfdi']
     result = cfdi_repo.cancel_document(data, context, CreditNote, NotasDeCredito.ENV_CANCELACION.value)
     repositories['credit_note_fixed_data'].update_date_sent_cancel(data)
+
+    try:
+        credit_note_id = data.get("general_cancellation_data", {}).get("document_uuid")
+        if credit_note_id:
+            credit_note_fixed_data = repositories['credit_note_fixed_data_repository'].get_by_document_id(credit_note_id)
+            credit_note_subsidiary_id = getattr(credit_note_fixed_data, "subsidiary_id", None)
+            if credit_note_subsidiary_id and credit_note_subsidiary_id != Subsidiaries.NACIONAL.value:
+                deactivate_linked_other_income_sale_on_credit_note_cancellation(
+                    credit_note_id=credit_note_id,
+                    repositories=repositories,
+                    user_email=context.get("email", "system")
+                )
+    except Exception as e:
+        repositories['session_manager'].session.rollback()
+        logger.error(f"Error de cancelación: {e}", exc_info=True, stack_info=True)
+        return Err(f"{ErrorMessage.CREDIT_NOTE_CANCELATION_ERROR.value}: {e}")
     return result
 
 
