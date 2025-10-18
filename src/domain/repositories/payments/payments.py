@@ -770,13 +770,6 @@ class PaymentRepository:
             )
         
         results = self.session.exec(count_query).all()
-
-        # count_subquery = count_query.subquery()
-
-        # total_count_query = select(
-        #     func.sum(count_subquery.c.count).label("total_count")
-        # )
-        # total_count = self.session.execute(total_count_query).scalar()
         
         if filters.name and filters.name != "0":
             query = query.where(
@@ -794,17 +787,6 @@ class PaymentRepository:
         for item in pagination.items:
             payment_dict = item._asdict()
             payments.append(payment_dict)
-
-        # updated_payment = []
-        # if len(payments) > 0:
-        #     for item in payments:
-        #         total, amount_related = RelationshipPaymentInvoiceRepository(
-        #             self.session
-        #         ).verify_available_payment(item.get("document_id"))
-        #         balance = (total or 0) - (amount_related or 0)
-        #         if balance is not None and balance > 0:
-        #             item["balance"] = balance
-        #             updated_payment.append(item)
 
         return {
             "total_records": pagination.total_records,
