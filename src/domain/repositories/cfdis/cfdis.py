@@ -33,7 +33,6 @@ class CFDIRepository:
 
     def get_cfdi_related_documents(self, data, entity):
         current_document = self.session_manager.session.get(entity, data.get("cfdi_id"))
-
         query = select(CfdisRelationship).where(CfdisRelationship.document_id == data.get("cfdi_id"))
         new_uuid = []
         
@@ -42,10 +41,7 @@ class CFDIRepository:
             new_uuid.append(deep_type_to_string(cfdi_relationship.related_document_id))
             if(cfdi_relationship.is_cancellation): is_cancellation = True
         
-        if(not is_cancellation): return {
-            "without_cancellation": "SSN",
-            "new_uuid_sat": new_uuid
-        }
+        if(not is_cancellation): return None
 
         query = select(
             Company.issuing_company_id

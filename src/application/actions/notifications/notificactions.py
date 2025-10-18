@@ -126,10 +126,11 @@ def get_struct_config_notification(event, session):
                         struct_notification.append(
                             {
                                 'name': item_notification_event.name,
-                                'notification_id': uuid7(),
+                                'notification_id': '',
                                 'domain_id': notification_config_results.domain_id,
                                 'distribution_list_id': notification_config_results.distribution_list_id,
                                 'account_id': notification_config_results.account_id,
+                                'template_id': notification_config_results.template_id,
                                 'content': template_content
                             }
                         )
