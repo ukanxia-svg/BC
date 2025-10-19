@@ -9,6 +9,8 @@ from sqlalchemy import update
 from sqlmodel import and_, select, func, String, literal, extract, case, MetaData
 from sqlalchemy.orm import aliased, selectinload, load_only
 from domain.entities.customers.customer_address import CustomerAddress
+from sqlalchemy import Table, MetaData, case, cast, String, extract, literal, update
+from domain.entities.addendas.addendas import RegistersAddendasDetails, RegistersAddendasHeaders
 from domain.entities.customers.shared_customers import SharedCustomers
 from domain.entities.catalogs.business_areas import BusinessAreas
 from domain.entities.catalogs.cat_formapago_sat import CatFormaPagoSat
@@ -38,6 +40,7 @@ from domain.utils.constants import TZ, CatTipoRelacionSat, FormatService
 from domain.entities.invoice.invoices import Invoices
 from domain.utils.response_message import ErrorMessage
 from domain.entities.catalogs.cat_taxes import CatTaxes
+from domain.entities.companies.subsidiary import Subsidiaries
 from domain.entities.contracts.contracts import Contract
 from domain.entities.catalogs.cat_series import CatSeries
 from domain.entities.customers.customers import Customers
@@ -52,7 +55,7 @@ from domain.entities.invoice.invoice_fix_data import InvoiceFixData
 from domain.entities.invoice.billing_policy_setup import PolicySetup
 from domain.utils.query_builder import QueryBuilder, apply_strategies
 from domain.entities.contracts.contracts_invoice import ContractsInvoice
-from domain.utils.status_enums import Facturas, Generico, NotasDeCredito
+from domain.utils.status_enums import Facturas, Generico, NotasDeCredito, StatusClient
 from domain.entities.invoice.electronic_postmark import ElectronicPostmark
 from domain.entities.catalogs.cat_conversion_type import cat_conversion_type
 from domain.entities.catalogs.cat_claveunidad_sat import CatClaveunidadSat
@@ -84,6 +87,9 @@ from domain.entities.catalogs.cat_invoice_operation_class import CatInvoiceOpera
 from domain.entities.catalogs.cat_payment_invoice import CatPaymentInvoice
 from domain.entities.invoice.invoices import Invoices
 from domain.entities.invoice.invoice_request import InvoiceRequest
+from domain.entities.customers.shared_customers import SharedCustomers
+from domain.entities.invoice.receivable_classes import ReceivableClasses
+from domain.entities.companies.subsidiary import Subsidiaries
 
 logger = logging.getLogger(__name__)
 
@@ -1203,6 +1209,9 @@ class  InvoiceRepository(BaseRepository):
             status_map[str(customer_id)] = True
         
         return status_map
+    
+    def get_data_by_invoice_id(self, model, id):
+        return self.session.session.query(model).filter(model.invoice_id == id).all()
 
     def update_balance_column(self, invoice_id: str, balance: Decimal):
         query = update(Invoices).where(Invoices.invoice_id == invoice_id).values(
