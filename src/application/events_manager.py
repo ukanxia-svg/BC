@@ -142,4 +142,10 @@ DOMAIN_EVENTS = {
     "billing-collect.pending-proof-retention.notify.in": [
         {"event": None, "data": []}
     ],
+    "billing-collect.notification-identified-payments.create.in":[],
+    "billing-collect.receivable.status.update.in": [],
+    "billing-collect.cancel_balance_to_documents.update.in": [
+        {"event": "billing-collect.credit-note.created.out", "data": ""},
+        "billing-collect.credit-note.created",
+    ],
 }

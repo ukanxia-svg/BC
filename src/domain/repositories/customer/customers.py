@@ -378,10 +378,10 @@ class CustomerRepository:
             .join(CatNeighborhoods, CustomerAddress.cat_neighborhood_id == CatNeighborhoods.cat_neighborhood_id, isouter=True)
             .join(CustomerAccounts, Customers.customer_id == CustomerAccounts.customer_id, isouter=True)
             .distinct(Customers.customer_id)
-            .order_by(Customers.customer_id, CustomerNames.customer_name_id)
+            .order_by( Customers.customer_id, CustomerNames.customer_name_id)
             .where(
                 SharedCustomers.subsidiary_id == filters.subsidiary_id, SharedCustomers.object_status_id.in_(filters.object_status_ids)
-                ,CustomerAddress.object_status_id == CustomerAddressStatus.ACTIVO.value, CustomerNameRegimenFiscal.is_preference == 1
+                ,CustomerAddress.object_status_id == CustomerAddressStatus.ACTIVO.value
             ))
         
          # Aplicar límite y ordenamiento
