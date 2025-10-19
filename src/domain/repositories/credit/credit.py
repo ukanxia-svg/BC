@@ -960,8 +960,6 @@ class CreditNoteRepository:
                 balance = 0
 
                 if balance is not None and balance > 0:
-                    print(doc_status)
-                    print(balance)
 
                     item["balance"] = balance
                     updated_cn.append(item)
