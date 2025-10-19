@@ -222,13 +222,10 @@ class Subjects(Enum):
         obj._value_ = id
         obj.descripcion = descripcion
         return obj
-    NC_DE_DOC_RELACIONADOS_01 = "0190557a-b5f7-71cb-ad6b-35811c1e6678"
-    NC_DE_DOC_RELACIONADOS_01 = "0190557a-b5f7-71cb-ad6b-35811c1e6678"
     
 class RangeTolerance(Enum):
     MIN_AMOUNT_TOLERANCE = Decimal("1.00")
     MAX_AMOUNT_TOLERANCE = Decimal("10000.00")
-    NC_DE_DOC_RELACIONADOS_01 = "0190557a-b5f7-71cb-ad6b-35811c1e6678"
 
 @unique
 class Subjects(Enum):
@@ -337,7 +334,6 @@ EVENT_INVOICE_BATCH = "billing-collect.invoices-batch.create.in"
 
 class FormatStrings(Enum):
     PAYMENT_SUPPLEMENT_DATE_FILTER_SYNTAX = "%Y-%m-%dT%H:%M:%S.%fZ"
-    NC_DE_DOC_RELACIONADOS_01 = "0190557a-b5f7-71cb-ad6b-35811c1e6678"
 
 class Events(Enum):
     """Event IN"""
@@ -359,21 +355,6 @@ DEFAULT_CREDIT_DAYS = 60
 DEFAULT_BLOCK_DAYS = 61
 
 AJUSTE_DE_INGRESOS = "AJUSTE DE INGRESOS"
-
-
-@unique
-class Subjects(Enum):
-    AFECTACION_DE_INGRESOS = ("019083fa-7f82-760d-bc10-082e16060d6d", "AFECTACION_DE_INGRESOS")
-    CANCELACION_DE_DOCUMENTOS = ("019083fa-7f82-7325-995b-928a754a1b64", "CANCELACION_DE_DOCUMENTOS")
-
-    def __new__(cls, id, descripcion):
-        obj = object.__new__(cls)
-        obj._value_ = id
-        obj.descripcion = descripcion
-        return obj
-    DEBT_INVOICE = "billing-collect.debt-invoice.updated"
-    DEBT_RESERVE = "billing-collect.debt-reserve.updated"
-    DEBT_BACK = "billing-collect.debt-back.updated"
 
 @unique
 class Subjects(Enum):
