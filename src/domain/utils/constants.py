@@ -2,6 +2,7 @@ from decimal import Decimal
 import os
 from enum import Enum, unique
 from collections import namedtuple
+from uuid import UUID
 
 Information: namedtuple = namedtuple("Information", ["data", "context", "domain_events", "tools"])
 DB_SECRET_NAME = os.environ["DB_SECRET_NAME"]
@@ -21,6 +22,8 @@ PAYMENT_SUPPLEMENT_COMPLEMENT_COUNTER = "PAYMENT_SUPPLEMENT_COMPLEMENT_COUNTER"
 PAYMENT_SUPPLEMENT_GROUP_COUNTER= "PAYMENT_SUPPLEMENT_GROUP_COUNTER"
 
 DOMAIN_BILLING_UUID = '06736565-d281-7f74-8000-3db5bf2e9707'
+
+AFECTACION_INGRESOS_SUBJECT_ID = UUID("019083fa-7f82-760d-bc10-082e16060d6d")
 
 class FormatDate(Enum):
     RFC = "01922bd5-20ad-721c-a4ba-b4c3c0b40987"
@@ -322,3 +325,8 @@ class Events(Enum):
     TRANSFER_DESASSOCIATE_CUSTOMER = "billing-collect.desassociate-customer-transfer.updated"
     PAYMENT_MANUAL_LOCAL = "billing-collect.payment-manual-local.created"
     PAYMENT_ASSOCIATE = "billing-collect.partial-payment.created.out"
+    
+DEFAULT_CREDIT_DAYS = 60
+DEFAULT_BLOCK_DAYS = 61
+
+AJUSTE_DE_INGRESOS = "AJUSTE DE INGRESOS"

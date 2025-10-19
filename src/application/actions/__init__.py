@@ -24,12 +24,27 @@ def load_actions_from_directory(
 
     for filepath in action_directory.rglob("*.py"):
         filename = filepath.name
-        if filename not in exclude_files:
-            module_name = filename[:-3]
+        
+        if filename in exclude_files:
+            continue
+        
+        module_name = filename[:-3]
+        
+        try:
             spec = importlib.util.spec_from_file_location(module_name, str(filepath))
             module = importlib.util.module_from_spec(spec)
             sys.modules[module_name] = module
             spec.loader.exec_module(module)
+        except ModuleNotFoundError as e:
+            logger.warning(f"Skipping actions module '{filename}' due to missing dependency: {e}")
+        except ImportError as e:
+            logger.warning(f"Skipping actions module '{filename}' due to import error: {e}")
+        except SyntaxError as e:
+            logger.error(f"Syntax error in actions module '{filename}': {e}")
+            raise
+        except Exception as e:
+            logger.error(f"Unexpected error loading actions module '{filename}': {e}", exc_info=True)
+            raise
 
 
 operation_name_cache = {}
