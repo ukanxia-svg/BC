@@ -58,7 +58,7 @@ from domain.repositories.Contract.contract import ContractRepository
 from infrastructure.session_manager import SessionManager
 from application.actions.custom_action import register_action
 from domain.entities.filter import FilterBillingCreditNotes, FilterCreditNotes
-from domain.utils.constants import ActionTypes, ErrorCode, Subsidiaries, AJUSTE_DE_INGRESOS, AFECTACION_INGRESOS_SUBJECT_ID
+from domain.utils.constants import ActionTypes, ErrorCode, Subsidiaries, AJUSTE_DE_INGRESOS, Subjects
 from pydantic import ValidationError
 
 from domain.entities.credit.credit import (
@@ -197,9 +197,9 @@ def _process_credit_note_details(data, credit_note, repository, email, session_m
     )
     data["tracking"] = tracking
     
-    logger.warning("CALL _should_create_order_for_credit_note")
+    logger.debug("CALL _should_create_order_for_credit_note")
     flag = _should_create_order_for_credit_note(credit_note)
-    logger.warning("RETURN _should_create_order_for_credit_note: %s", flag)
+    logger.debug("RETURN _should_create_order_for_credit_note: %s", flag)
 
     if flag:
         create_order(
@@ -222,37 +222,30 @@ def _process_credit_note_details(data, credit_note, repository, email, session_m
 
 def _should_create_order_for_credit_note(credit_note):
     """Revisa si se debe crear una orden para la nota de crédito."""
-    logger.warning("ENTER _should_create_order_for_credit_note")
+    logger.debug("ENTER _should_create_order_for_credit_note")
 
-    logger.warning(
+    logger.debug(
     "cmp: subj(%r, %s) == AFECT(%r, %s) -> %s | subs(%r, %s) != NACIONAL(%r, %s) -> %s",
     credit_note.subject_id, type(credit_note.subject_id).__name__,
-    AFECTACION_INGRESOS_SUBJECT_ID, type(AFECTACION_INGRESOS_SUBJECT_ID).__name__,
-    credit_note.subject_id == AFECTACION_INGRESOS_SUBJECT_ID,
+    Subjects.AFECTACION_DE_INGRESOS.value, type(Subjects.AFECTACION_DE_INGRESOS.value).__name__,
+    credit_note.subject_id == Subjects.AFECTACION_DE_INGRESOS.value,
     credit_note.subsidiary_id, type(credit_note.subsidiary_id).__name__,
     Subsidiaries.NACIONAL.value, type(Subsidiaries.NACIONAL.value).__name__,
     credit_note.subsidiary_id != Subsidiaries.NACIONAL.value,
 )
 
-    missing_subject = not hasattr(credit_note, "subject_id")
-    missing_subsidiary = not hasattr(credit_note, "subsidiary_id")
-
-    if missing_subject:
-        logger.warning("⚠️ Falta el campo 'subject_id' en credit_note")
-    if missing_subsidiary:
-        logger.warning("⚠️ Falta el campo 'subsidiary_id' en credit_note")
-
-    if missing_subject or missing_subsidiary:
-        return False
+    if not hasattr(credit_note, "subject_id") or not hasattr(credit_note, "subsidiary_id"):
+        logger.error("credit_note is missing required fields: 'subject_id' and/or 'subsidiary_id'")
+        raise AttributeError("credit_note must have 'subject_id' and 'subsidiary_id' attributes")
 
     logger.debug(
         "Comparando subject_id=%r vs esperado=%r | subsidiary_id=%r vs NACIONAL=%r",
-        credit_note.subject_id, AFECTACION_INGRESOS_SUBJECT_ID,
+        credit_note.subject_id, Subjects.AFECTACION_DE_INGRESOS.value,
         credit_note.subsidiary_id, Subsidiaries.NACIONAL.value
     )
 
     return (
-        str(credit_note.subject_id) == AFECTACION_INGRESOS_SUBJECT_ID
+        str(credit_note.subject_id) == Subjects.AFECTACION_DE_INGRESOS.value
         and credit_note.subsidiary_id != Subsidiaries.NACIONAL.value
     )
 
