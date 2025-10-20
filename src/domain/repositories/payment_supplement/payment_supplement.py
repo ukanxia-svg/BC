@@ -1,4 +1,5 @@
 from decimal import Decimal, ROUND_DOWN, ROUND_HALF_UP
+import json
 from sqlalchemy.orm import aliased
 from sqlalchemy import func, select
 from venv import logger
@@ -64,6 +65,7 @@ from domain.repositories.payment_supplement.utils import PaymentSupplementError,
 from infrastructure.repositories.sequences.secuence_repository import SequenceRepository
 import re
 from domain.repositories.integration.payment_receipt import PaymentReceiptRepository
+from domain.entities.integration.payment_receipt import PaymentReceipt
 
 def precise_round(value, *args, **kwargs):
     if not value:
@@ -452,6 +454,7 @@ class PaymentComplementRepository:
                 "error": 0,
                 "env cancelacion": 0,
                 "agrupado": 0,
+                "por sustituir": 0,
             }
 
             for status_name, count in count_results:
@@ -1074,7 +1077,7 @@ class PaymentComplementRepository:
                 PaymentSupplementFixedData.company_id.in_(supplementCompanyIds),
                 PaymentSupplementFixedData.customer_id == supplementCustomerId,
                 PaymentSupplement.subsidiary_id.in_(supplementSubsidiaryIds),
-                PaymentSupplement.object_status_id == PaymentSupplementStatus.TIMBRADO.value,
+                PaymentSupplement.object_status_id.in_ ([PaymentSupplementStatus.TIMBRADO.value, PaymentSupplementStatus.CANCELADO.value]),
             )
 
             if start_date is not None and end_date is not None:
@@ -2863,3 +2866,88 @@ class PaymentComplementRepository:
             
         payment_supplement = self.session_manager.session.exec(query).one_or_none()
         payment_supplement.object_status_id = PaymentSupplementStatus.ENV_CANCELACION.value
+
+    def update_change_status(self, payment_complement_id: str, status: str):
+        session = self.session_manager.session
+        try:
+            payment_supplement_complement = session.exec(
+                select(PaymentSupplementComplement).where(
+                    PaymentSupplementComplement.payment_supplement_id == payment_complement_id
+                )
+            ).one_or_none()
+
+            if not payment_supplement_complement:
+                raise ValueError("No se encontró el complemento de pago especificado.")
+
+            payment_supplement = session.exec(
+                select(PaymentSupplement).where(
+                    PaymentSupplement.payment_supplement_id == payment_supplement_complement.payment_supplement_id
+                )
+            ).one_or_none()
+
+            if not payment_supplement:
+                raise ValueError(f"No se encontró el complemento de pago especificado.")
+
+            docto_rel_list = session.exec(
+                select(PaymentSupplementDoctoRel).where(
+                    PaymentSupplementDoctoRel.payment_supplement_id == payment_supplement_complement.payment_supplement_id
+                )
+            ).all()
+
+            if not docto_rel_list:
+                raise ValueError(f"No se encontraron registros para el complemento")
+
+            for docto_rel in docto_rel_list:
+                payment_invoice_list = session.exec(
+                    select(PaymentInvoice).where(
+                        (PaymentInvoice.invoice_id == docto_rel.invoice_id) &
+                        (PaymentInvoice.payment_id == payment_supplement.payment_id)
+                    )
+                ).all()
+
+                if not payment_invoice_list:
+                    raise ValueError(f"No se encontraron facturas relacionadas")
+                else:
+                    if status == "TIMBRADO":
+                        if str(payment_supplement.object_status_id) != PaymentSupplementStatus.TIMBRADO.value:
+                            raise ValueError(f"El complemento no está en estado 'TIMBRADO' y no puede cambiarse.")
+                        payment_supplement.object_status_id = PaymentSupplementStatus.POR_SUSTITUIR.value
+
+                    elif status == "POR SUSTITUIR":
+                        if str(payment_supplement.object_status_id) != PaymentSupplementStatus.POR_SUSTITUIR.value:
+                            raise ValueError(f"El complemento no está en estado 'POR SUSTITUIR' y no puede cambiarse.")
+                        payment_supplement.object_status_id = PaymentSupplementStatus.TIMBRADO.value
+
+                    else:
+                        raise ValueError(f"Estatus '{status}' no reconocido. Usa 'TIMBRADO' o 'POR SUSTITUIR'.")
+                
+                for invoice in payment_invoice_list:
+                    receipts = session.exec(
+                        select(PaymentReceipt).where(
+                            PaymentReceipt.invoice_id == invoice.invoice_id
+                        )
+                    ).all()
+
+                    if not receipts:
+                        raise ValueError(f"No se encontró ningún registro")
+
+                    for receipt in receipts:
+                        if status == "TIMBRADO":
+                            receipt.is_available = True
+                        elif status == "POR SUSTITUIR":
+                            receipt.is_available = False
+                        session.add(receipt)
+
+            session.add(payment_supplement)
+            session.refresh(payment_supplement)
+
+            return {
+                "payment_supplement_id": str(payment_supplement.payment_supplement_id),
+                "new_status": str(payment_supplement.object_status_id),
+                "message": "Estatus actualizado correctamente."
+            }
+
+        except Exception as e:
+            response = str(e)
+            json.dumps(response)
+            return response 
