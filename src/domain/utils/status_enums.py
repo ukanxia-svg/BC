@@ -347,6 +347,7 @@ class PaymentSupplementStatus(Enum):
     EN_SUSTITUCION = ("01905186-a604-7219-a0ca-d46ede752daa", "EN SUSTITUCION")
     ENV_CANCELACION = ("01905186-a604-7fef-b610-f95eeff7c61e", "ENV CANCELACION")
     ENVIADO = ("01905186-a604-7b05-85f3-0150f6f750dc", "ENVIADO")
+    POR_SUSTITUIR = ("52e61aff-8459-486c-aecd-fdf274e86f94", "POR SUSTITUIR")
 
     def __new__(cls, id, descripcion):
         obj = object.__new__(cls)
