@@ -53,7 +53,8 @@ from domain.utils.replace_to_str import replace_none, replace_to_str, replace_to
 from domain.utils.response_message import OkMessage
 from domain.utils.rounder import round_up, round_up_totals, safe_decimal, to_decimal_with_two_places
 from domain.utils.status_enums import CatInvoiceTypes, DocumentTypes, Facturas, FlatFeeStatus, Generico, NotasDeCredito, Subjects, Taxes, ProfitabilityDestination, CampaignDetail
-from infrastructure.repositories.Contracts import contract_repository
+from domain.repositories.Contract.contract import ContractRepository
+
 from infrastructure.session_manager import SessionManager
 from application.actions.custom_action import register_action
 from domain.entities.filter import FilterBillingCreditNotes, FilterCreditNotes
@@ -196,20 +197,22 @@ def _process_credit_note_details(data, credit_note, repository, email, session_m
     )
     data["tracking"] = tracking
     
-    if _should_create_order_for_credit_note(credit_note):
+    logger.warning("CALL _should_create_order_for_credit_note")
+    flag = _should_create_order_for_credit_note(credit_note)
+    logger.warning("RETURN _should_create_order_for_credit_note: %s", flag)
+
+    if flag:
         create_order(
             credit_note,
             data.get("credit_note_details"),
             data.get("credit_note_fixed_data"),
             data.get("credit_note_invoices")[0].get("invoice_id"),
-            contract_repository,
+            ContractRepository(session_manager),
             domain_events
         )
 
-    # # Guardar entidades relacionadas
-    if not isinstance(tracking, Err):   # criterio de éxito robusto
+    if not isinstance(tracking, Err):
         _save_credit_note_related_entities(data, credit_note, email, session_manager, credit_note_repository)
-        # Guardar cada detalle después de tener la NC persistida
         for detail in data["credit_note_details"]:
             _save_credit_note_detail(detail, email, session_manager)
     else:
@@ -219,11 +222,39 @@ def _process_credit_note_details(data, credit_note, repository, email, session_m
 
 def _should_create_order_for_credit_note(credit_note):
     """Revisa si se debe crear una orden para la nota de crédito."""
-    return (
-        credit_note.subject_id == AFECTACION_INGRESOS_SUBJECT_ID
-        and credit_note.subsidiary_id != Subsidiaries.NACIONAL.value
+    logger.warning("ENTER _should_create_order_for_credit_note")
+
+    logger.warning(
+    "cmp: subj(%r, %s) == AFECT(%r, %s) -> %s | subs(%r, %s) != NACIONAL(%r, %s) -> %s",
+    credit_note.subject_id, type(credit_note.subject_id).__name__,
+    AFECTACION_INGRESOS_SUBJECT_ID, type(AFECTACION_INGRESOS_SUBJECT_ID).__name__,
+    credit_note.subject_id == AFECTACION_INGRESOS_SUBJECT_ID,
+    credit_note.subsidiary_id, type(credit_note.subsidiary_id).__name__,
+    Subsidiaries.NACIONAL.value, type(Subsidiaries.NACIONAL.value).__name__,
+    credit_note.subsidiary_id != Subsidiaries.NACIONAL.value,
+)
+
+    missing_subject = not hasattr(credit_note, "subject_id")
+    missing_subsidiary = not hasattr(credit_note, "subsidiary_id")
+
+    if missing_subject:
+        logger.warning("⚠️ Falta el campo 'subject_id' en credit_note")
+    if missing_subsidiary:
+        logger.warning("⚠️ Falta el campo 'subsidiary_id' en credit_note")
+
+    if missing_subject or missing_subsidiary:
+        return False
+
+    logger.debug(
+        "Comparando subject_id=%r vs esperado=%r | subsidiary_id=%r vs NACIONAL=%r",
+        credit_note.subject_id, AFECTACION_INGRESOS_SUBJECT_ID,
+        credit_note.subsidiary_id, Subsidiaries.NACIONAL.value
     )
 
+    return (
+        str(credit_note.subject_id) == AFECTACION_INGRESOS_SUBJECT_ID
+        and credit_note.subsidiary_id != Subsidiaries.NACIONAL.value
+    )
 
 def _validate_detail_fields(detail):
     required_fields = ["unit_price", "quantity", "subtotal"]
@@ -806,11 +837,11 @@ def create_order(
     credit_note_details,
     credit_note_fixed_data,
     invoice_id,
-    contract_repository,
+    ContractRepository,
     domain_events
 ):
     try:
-        contracts = contract_repository.get_contracts_and_invoice(invoice_id)
+        contracts = ContractRepository.get_contracts_and_invoice(invoice_id)
         
         if contracts and len(contracts) > 0:
             contract_id, business_area_id = contracts[0]
