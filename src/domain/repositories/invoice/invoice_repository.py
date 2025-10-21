@@ -1,12 +1,16 @@
 from decimal import Decimal
 import logging
 import pendulum
+
+from uuid import UUID
 from result import Err, Ok
 from datetime import datetime
 from sqlalchemy import update
 from sqlmodel import and_, select, func, String, literal, extract, case, MetaData
-from sqlalchemy.orm import aliased, selectinload
+from sqlalchemy.orm import aliased, selectinload, load_only
 from domain.entities.customers.customer_address import CustomerAddress
+from sqlalchemy import Table, MetaData, case, cast, String, extract, literal, update
+from domain.entities.addendas.addendas import RegistersAddendasDetails, RegistersAddendasHeaders
 from domain.entities.customers.shared_customers import SharedCustomers
 from domain.entities.catalogs.business_areas import BusinessAreas
 from domain.entities.catalogs.cat_formapago_sat import CatFormaPagoSat
@@ -36,6 +40,7 @@ from domain.utils.constants import TZ, CatTipoRelacionSat, FormatService
 from domain.entities.invoice.invoices import Invoices
 from domain.utils.response_message import ErrorMessage
 from domain.entities.catalogs.cat_taxes import CatTaxes
+from domain.entities.companies.subsidiary import Subsidiaries
 from domain.entities.contracts.contracts import Contract
 from domain.entities.catalogs.cat_series import CatSeries
 from domain.entities.customers.customers import Customers
@@ -50,7 +55,7 @@ from domain.entities.invoice.invoice_fix_data import InvoiceFixData
 from domain.entities.invoice.billing_policy_setup import PolicySetup
 from domain.utils.query_builder import QueryBuilder, apply_strategies
 from domain.entities.contracts.contracts_invoice import ContractsInvoice
-from domain.utils.status_enums import Facturas, Generico, NotasDeCredito
+from domain.utils.status_enums import Facturas, Generico, NotasDeCredito, StatusClient
 from domain.entities.invoice.electronic_postmark import ElectronicPostmark
 from domain.entities.catalogs.cat_conversion_type import cat_conversion_type
 from domain.entities.catalogs.cat_claveunidad_sat import CatClaveunidadSat
@@ -82,6 +87,9 @@ from domain.entities.catalogs.cat_invoice_operation_class import CatInvoiceOpera
 from domain.entities.catalogs.cat_payment_invoice import CatPaymentInvoice
 from domain.entities.invoice.invoices import Invoices
 from domain.entities.invoice.invoice_request import InvoiceRequest
+from domain.entities.customers.shared_customers import SharedCustomers
+from domain.entities.invoice.receivable_classes import ReceivableClasses
+from domain.entities.companies.subsidiary import Subsidiaries
 
 logger = logging.getLogger(__name__)
 
@@ -1201,6 +1209,9 @@ class  InvoiceRepository(BaseRepository):
             status_map[str(customer_id)] = True
         
         return status_map
+    
+    def get_data_by_invoice_id(self, model, id):
+        return self.session.session.query(model).filter(model.invoice_id == id).all()
 
     def update_balance_column(self, invoice_id: str, balance: Decimal):
         query = update(Invoices).where(Invoices.invoice_id == invoice_id).values(
@@ -1314,8 +1325,20 @@ class  InvoiceRepository(BaseRepository):
 
         return results
     
+    def get_invoices_for_sync_by_invoice_ids(self, invoice_ids: list) -> list:
+        """Get invoices by invoice IDs for sync purposes."""
+        invoices = self._fetch_invoices_by_invoice_ids(invoice_ids)
+        
+        results = []
+        for invoice in invoices:
+            data = self._build_invoice_sync_data(invoice)
+            results.append(data)
+
+        return results
+    
     def _fetch_invoices_by_customer_ids(self, customer_ids: list, date_from):
         """Fetch invoices for given customers from a specific date."""
+        
         return self.session_manager.session.exec(
             select(Invoices)
             .where(
@@ -1326,6 +1349,45 @@ class  InvoiceRepository(BaseRepository):
                     Facturas.PENDIENTE_DE_PAGO.value
                 ])
             )
+            .options(
+                selectinload(Invoices.link_invoices_detail),
+                selectinload(Invoices.link_invoices_fix_data)
+                    .selectinload(InvoiceFixData.customer_names),
+                selectinload(Invoices.link_invoices_fix_data)
+                    .selectinload(InvoiceFixData.customer_address)
+                    .load_only(
+                        CustomerAddress.customer_address_id,
+                        CustomerAddress.cat_customer_address_type_id,
+                        CustomerAddress.customer_name_id,
+                        CustomerAddress.cat_region_id,
+                        CustomerAddress.cat_country_id,
+                        CustomerAddress.cat_state_id,
+                        CustomerAddress.cat_city_id,
+                        CustomerAddress.cat_municipality_id,
+                        CustomerAddress.cat_zip_id,
+                        CustomerAddress.cat_neighborhood_id,
+                        CustomerAddress.object_status_id,
+                        CustomerAddress.subsidiary_id
+                    )
+                    .selectinload(CustomerAddress.link_region),
+                selectinload(Invoices.link_invoices_fix_data)
+                    .selectinload(InvoiceFixData.customer_address)
+                    .selectinload(CustomerAddress.link_country),
+                selectinload(Invoices.customer).selectinload(Customers.link_customer_name),
+                selectinload(Invoices.company),
+                selectinload(Invoices.status).selectinload(ObjectStatus.cat_status),
+                selectinload(Invoices.cat_moneda_sat),
+                selectinload(Invoices.subsidiary),
+                selectinload(Invoices.cat_tax),
+            )
+        ).all()
+
+    def _fetch_invoices_by_invoice_ids(self, invoice_ids: list):
+        uuid_ids = [UUID(iid) if isinstance(iid, str) else iid for iid in invoice_ids]
+        
+        return self.session_manager.session.exec(
+            select(Invoices)
+            .where(Invoices.invoice_id.in_(uuid_ids))
             .options(
                 selectinload(Invoices.link_invoices_detail),
                 selectinload(Invoices.link_invoices_fix_data)

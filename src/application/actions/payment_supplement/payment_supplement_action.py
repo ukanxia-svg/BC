@@ -72,6 +72,22 @@ def internal_cancelation_payment_complement(data, context):
             f"\nError at internal_cancelation_payment_complement action: {str(e)}, data: {data}\n"
         )
         return {"error": str(e)}
+    
+@register_action("billing-collect.change-status-complement.updated")
+def update_change_status_payment_complement(data, context):
+    try:
+        with SessionManager() as session_manager:
+            repository = PaymentComplementRepository(session_manager)
+            payment_complement_id = data.get("complement_id", None)
+            status_process = data.get("status", None)
+            if payment_complement_id is None:
+                return Ok({"error": "No se encontro complemento de pago"}) 
+
+            result = repository.update_change_status(payment_complement_id, status_process)
+            return Ok(result)
+    except Exception as e:
+        logger.error(f"\nError update_change_status_complement: {str(e)}, data: {data}\n")
+        return {str(e)}
 
 @register_action("billing-collect.get-related-invoices-payment-complement.list.in")
 def get_related_invoices_payment_complement(data, context):

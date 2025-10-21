@@ -1,7 +1,8 @@
 import logging
 from result import Ok, Err
 from uuid_extensions import uuid7
-from domain.entities.invoice.other_income import OtherIncomeInvoice, OtherIncomesDetails
+from domain.entities.other_income.other_incomes_details import OtherIncomeDetail
+from domain.entities.other_income.other_income_invoices import OtherIncomeInvoice
 from domain.repositories.Contract.contract import ContractRepository
 from sqlmodel import select
 from decimal import ROUND_HALF_UP, Decimal
@@ -51,12 +52,13 @@ from domain.utils.get_zip_code import get_zipcode
 from domain.utils.replace_to_str import replace_none, replace_to_str, replace_to_str_json
 from domain.utils.response_message import OkMessage
 from domain.utils.rounder import round_up, round_up_totals, safe_decimal, to_decimal_with_two_places
-from domain.utils.status_enums import CatInvoiceTypes, DocumentTypes, Facturas, FlatFeeStatus, Generico, NotasDeCredito, Subjects, Taxes
-from infrastructure.repositories.Contracts import contract_repository
+from domain.utils.status_enums import CatInvoiceTypes, DocumentTypes, Facturas, FlatFeeStatus, Generico, NotasDeCredito, Subjects, Taxes, ProfitabilityDestination, CampaignDetail
+from domain.repositories.Contract.contract import ContractRepository
+
 from infrastructure.session_manager import SessionManager
 from application.actions.custom_action import register_action
 from domain.entities.filter import FilterBillingCreditNotes, FilterCreditNotes
-from domain.utils.constants import ActionTypes, ErrorCode, Subsidiaries
+from domain.utils.constants import ActionTypes, ErrorCode, Subsidiaries, AJUSTE_DE_INGRESOS, Subjects
 from pydantic import ValidationError
 
 from domain.entities.credit.credit import (
@@ -79,7 +81,6 @@ from uuid import UUID
 
 
 logger = logging.getLogger(__name__)
-
 
 def validate_not_null_values(values):
     for value in values:
@@ -195,22 +196,23 @@ def _process_credit_note_details(data, credit_note, repository, email, session_m
         domain_events
     )
     data["tracking"] = tracking
-
     
-        
-    # create_order(
-    #     credit_note,
-    #     data.get("credit_note_details"),
-    #     data.get("credit_note_fixed_data"),
-    #     data.get("credit_note_invoices")[0].get("invoice_id"),
-    #     contract_repository,
-    #     domain_events
-    # )
+    logger.debug("CALL _should_create_order_for_credit_note")
+    flag = _should_create_order_for_credit_note(credit_note)
+    logger.debug("RETURN _should_create_order_for_credit_note: %s", flag)
 
-    # # Guardar entidades relacionadas
-    if not isinstance(tracking, Err):   # criterio de éxito robusto
+    if flag:
+        create_order(
+            credit_note,
+            data.get("credit_note_details"),
+            data.get("credit_note_fixed_data"),
+            data.get("credit_note_invoices")[0].get("invoice_id"),
+            ContractRepository(session_manager),
+            domain_events
+        )
+
+    if not isinstance(tracking, Err):
         _save_credit_note_related_entities(data, credit_note, email, session_manager, credit_note_repository)
-        # Guardar cada detalle después de tener la NC persistida
         for detail in data["credit_note_details"]:
             _save_credit_note_detail(detail, email, session_manager)
     else:
@@ -218,6 +220,34 @@ def _process_credit_note_details(data, credit_note, repository, email, session_m
 
     return data
 
+def _should_create_order_for_credit_note(credit_note):
+    """Revisa si se debe crear una orden para la nota de crédito."""
+    logger.debug("ENTER _should_create_order_for_credit_note")
+
+    logger.debug(
+    "cmp: subj(%r, %s) == AFECT(%r, %s) -> %s | subs(%r, %s) != NACIONAL(%r, %s) -> %s",
+    credit_note.subject_id, type(credit_note.subject_id).__name__,
+    Subjects.AFECTACION_DE_INGRESOS.value, type(Subjects.AFECTACION_DE_INGRESOS.value).__name__,
+    credit_note.subject_id == Subjects.AFECTACION_DE_INGRESOS.value,
+    credit_note.subsidiary_id, type(credit_note.subsidiary_id).__name__,
+    Subsidiaries.NACIONAL.value, type(Subsidiaries.NACIONAL.value).__name__,
+    credit_note.subsidiary_id != Subsidiaries.NACIONAL.value,
+)
+
+    if not hasattr(credit_note, "subject_id") or not hasattr(credit_note, "subsidiary_id"):
+        logger.error("credit_note is missing required fields: 'subject_id' and/or 'subsidiary_id'")
+        raise AttributeError("credit_note must have 'subject_id' and 'subsidiary_id' attributes")
+
+    logger.debug(
+        "Comparando subject_id=%r vs esperado=%r | subsidiary_id=%r vs NACIONAL=%r",
+        credit_note.subject_id, Subjects.AFECTACION_DE_INGRESOS.value,
+        credit_note.subsidiary_id, Subsidiaries.NACIONAL.value
+    )
+
+    return (
+        str(credit_note.subject_id) == Subjects.AFECTACION_DE_INGRESOS.value
+        and credit_note.subsidiary_id != Subsidiaries.NACIONAL.value
+    )
 
 def _validate_detail_fields(detail):
     required_fields = ["unit_price", "quantity", "subtotal"]
@@ -336,7 +366,7 @@ def _process_credit_note_invoices(invoices, session_manager, email,  subsidiary_
     
         sid: Optional[UUID] = subsidiary_id or None
 
-        
+
         if balance <= 0 or balance == subtotal_related:
             selected_invoice.object_status_id = Facturas.PAGADA.value
             if (
@@ -345,7 +375,7 @@ def _process_credit_note_invoices(invoices, session_manager, email,  subsidiary_
                 and sid != Subsidiaries.NACIONAL.value
             ):
                 _handle_flat_fee(flat_fee_invoice_relation, flat_fee_data)
-
+                
             if (
                 sid is not None
                 and type_invoice == CatInvoiceTypes.OTROS_INGRESOS.value
@@ -377,7 +407,7 @@ def _process_credit_note_invoices(invoices, session_manager, email,  subsidiary_
         other_income_invoice_relation = session_manager.session.exec(oii).first()
         if other_income_invoice_relation:
             other_incomes_details_data = session_manager.session.get(
-                OtherIncomesDetails, other_income_invoice_relation.other_income_detail_id
+                OtherIncomeDetail, other_income_invoice_relation.other_income_detail_id
             )
 
         invoiceRepository = InvoiceRepository(Invoices, session_manager.session)
@@ -800,70 +830,96 @@ def create_order(
     credit_note_details,
     credit_note_fixed_data,
     invoice_id,
-    contract_repository,
+    ContractRepository,
     domain_events
 ):
     try:
-        contracts = contract_repository.get_contracts_and_invoice(invoice_id)
+        contracts = ContractRepository.get_contracts_and_invoice(invoice_id)
         
         if contracts and len(contracts) > 0:
-            contract_id, business_area_id = contracts[0] 
+            contract_id, business_area_id = contracts[0]
         else:
             contract_id, business_area_id = None, None
 
-        other_incomes_details= { 
-            "other_income_detail_id": uuid7(),
-            "other_income_detail_date": credit_note.credit_note_date,
-            "program_id": "",
-            "cat_program_section_id": "",
-            "cat_coverage_type_id": "",
-            "other_income_detail_amount": f"-{Decimal(credit_note_details[0].get('subtotal', 0)):.2f}",
-            "channel_id": "", 
-            "channel_group_id": "", 
-            "cat_network_id": "", 
-            "cat_country_id": "", 
-            "cat_state_id": "",
-            "description_detail": "AJUSTE DE INGRESOS", 
-            "is_invoiced": False,
-            "object_status_id": Generico.INACTIVO.value,
-            "accounting_date": "", 
-            "cat_transmitter_id": "", 
-            "center_cost": "", 
-            "sap_account_id": "",
-            "profit_amount": "0", 
-            "accounting_document_number": "", 
-            "external_id": "" 
-        }
+        other_incomes_details_list = []
+        for detail in (credit_note_details or []):
+            subtotal = Decimal(detail.get("subtotal", 0))
+            if subtotal == 0:
+                continue
 
-        data_json = { 
-            "customer_id": credit_note.customer_id ,
-            "begin_date": credit_note. credit_note_date,
-            "contract_id": contract_id,
-            "cat_moneda_sat_id": credit_note.moneda_sat_id,
-            "order_description": "AJUSTE DE INGRESOS", 
+            other_incomes_details_list.append({
+                "other_income_detail_id": uuid7(),
+                "other_income_detail_date": credit_note.credit_note_date,
+                "other_income_detail_amount": f"-{subtotal:.2f}",
+
+                "program_id": None,
+                "cat_program_section_id": None,
+                "cat_coverage_type_id": None,
+                "channel_id": None,
+                "cat_network_id": None,
+                "cat_country_id": None,
+                "cat_state_id": None,
+                "description": AJUSTE_DE_INGRESOS,
+                "object_status_id": Generico.ACTIVO.value,
+                "accounting_date": None,
+                "cat_transmitter_id": None,
+                "center_cost": None,
+                "sap_account_id": None,
+                "profit_amount": None,
+                "accounting_document_number": None
+            })
+
+        if not other_incomes_details_list:
+            other_incomes_details_list = [{
+                "other_income_detail_id": uuid7(),
+                "other_income_detail_date": credit_note.credit_note_date,
+                "other_income_detail_amount": f"-{Decimal(credit_note.total):.2f}",
+                "program_id": None,
+                "cat_program_section_id": None,
+                "cat_coverage_type_id": None,
+                "channel_id": None,
+                "cat_network_id": None,
+                "cat_country_id": None,
+                "cat_state_id": None,
+                "description": AJUSTE_DE_INGRESOS,
+                "object_status_id": Generico.ACTIVO.value,
+                "accounting_date": None,
+                "cat_transmitter_id": None,
+                "center_cost": None,
+                "sap_account_id": None,
+                "profit_amount": None,
+                "accounting_document_number": None
+            }]
+
+        data_json =  {
+            "customer_id": credit_note.customer_id,
+            "begin_date": credit_note.credit_note_date,
+            "end_date": credit_note.credit_note_date,
             "order_id": uuid7(),
-            "total_amount": f"-{Decimal(credit_note.total):.2f}",
+            "other_income_id": uuid7(),
+            "campaign_detail_id": CampaignDetail.DEFAULT.value,
             "subsidiary_id": credit_note.subsidiary_id,
-            "business_area_id": business_area_id, 
-            "is_monterrey": False,
-            "end_date": credit_note. credit_note_date,
-            "object_status_id": "01905186-4ff0-7041-93a3-404eff394ff9", 
-            "order_detail_id": uuid7(),
-            "external_id": "", 
+            "business_area_id": business_area_id,
+            "cat_other_incomes_type_id": CatInvoiceTypes.OTROS_INGRESOS.value,
+            "total_amount": f"-{Decimal(credit_note.total):.2f}",
+            "description": AJUSTE_DE_INGRESOS,
+            "external_id": None,
+            "contract_integration_id": contract_id,
+            "cat_moneda_sat_id": credit_note.moneda_sat_id,
             "cat_tax_id": credit_note.iva_cat_taxes_id,
-            "cat_other_incomes_type_id": str(CatInvoiceTypes.OTROS_INGRESOS.value),
-            "is_timbre_prensa": False, 
-            "cat_profitability_destination_id": "0196d618-776a-77cd-a434-779249aa214a",
-            "credit_note_folio": credit_note_fixed_data.get("formatted_folio", ""),
-            "credit_note_id": credit_note. credit_note_id, 
-            "status_sap": "",  
-            "special_event_id": "", 
-            "other_incomes_details": [other_incomes_details]            
+            "object_status_id": Generico.ACTIVO.value,
+            "cat_profitability_destination_id": ProfitabilityDestination.LOCALES.value,
+            "is_timbre_prensa": None,
+            "special_event_id": None,
+            "credit_note_id": credit_note.credit_note_id,
+            "credit_note_folio": credit_note_fixed_data.get("formatted_folio", None),
+            "channel_group_id": None,
+            "is_invoice": None,
+            "other_incomes_details": other_incomes_details_list
         }
-        print(f"------------------------ {str(domain_events)}")
-        print(data_json)
+      
+        logger.info(f"domain_events contenido: {str(domain_events)}")
         logger.info(f"{data_json}")
-        print("------------------------")
 
         domain_events.append({
             "event": "sales.other_incomes.create.in",

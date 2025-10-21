@@ -133,9 +133,20 @@ DOMAIN_EVENTS = {
     "billing-collect.group-payment-supplement-by-payment.create.in": [
         {"event": "billing-collect.group-payment-supplement-by-payment.created.out", "data": []}
     ],
-    "billing-collect.payment-manual-local.create.in": [],
     "billing-collect.group-payment-supplement-by-customer.create.in": [
         {"event": "billing-collect.group-payment-supplement-by-payment.created.out", "data": []}
+    ],
+    "billing-collect.payment-manual-local.create.in": [
+        {"event": "billing-collect.payment-manual-local.created", "data": []}
+    ],
+    "billing-collect.pending-proof-retention.notify.in": [
+        {"event": None, "data": []}
+    ],
+    "billing-collect.notification-identified-payments.create.in":[],
+    "billing-collect.receivable.status.update.in": [],
+    "billing-collect.cancel_balance_to_documents.update.in": [
+        {"event": "billing-collect.credit-note.created.out", "data": ""},
+        "billing-collect.credit-note.created",
     ],
     "billing-collect.payment-supplement.updated-xml.in": [
         {"event": "billing-collect.payment-supplement.updated-supplement-for-resend.in", "data": []}

@@ -4,6 +4,9 @@ from domain.repositories.base_repository import BaseRepository
 from sqlalchemy import MetaData, select, update
 from domain.utils.status_enums import Generico
 
+from typing import List, Optional
+from domain.entities.companies.subsidiary import Subsidiaries
+from domain.entities.catalogs.object_status import ObjectStatus
 
 class SubsidiariesRepository(BaseRepository):
     def __init__(self, model, session):
@@ -57,5 +60,36 @@ class SubsidiariesRepository(BaseRepository):
         statement = select(Subsidiaries).where(Subsidiaries.subsidiary_id == subsidiary_id)
         result = self.session_manager.session.execute(statement).scalars().first()
         return result
+
+    def list_subsidiaries(self, subsidiary_data: Optional[str] = None, subsidiary_type_id=None):
+        query = (
+            select(
+                Subsidiaries.subsidiary_id,
+                Subsidiaries.name,
+                Subsidiaries.long_name
+            )
+            .where(
+                Subsidiaries.object_status_id == Generico.ACTIVO.value
+            )
+            .order_by(Subsidiaries.name.asc())
+        )
+            
+        if subsidiary_type_id:
+            query = query.where(Subsidiaries.subsidiary_type_id == subsidiary_type_id)
+
+        results = self.session_manager.session.exec(query).all()
+
+        formatted_subsidiaries = {}
+        for subsidiary in results:
+            if subsidiary.subsidiary_id not in formatted_subsidiaries:
+                formatted_subsidiary = {
+                    "subsidiary_id": str(subsidiary.subsidiary_id),
+                    "name": subsidiary.name,
+                    "long_name": subsidiary.long_name
+                }
+                formatted_subsidiaries[subsidiary.subsidiary_id] = formatted_subsidiary
+
+        return list(formatted_subsidiaries.values())
+
 
             

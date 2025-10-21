@@ -2,6 +2,7 @@ from decimal import Decimal
 import os
 from enum import Enum, unique
 from collections import namedtuple
+from uuid import UUID
 
 Information: namedtuple = namedtuple("Information", ["data", "context", "domain_events", "tools"])
 DB_SECRET_NAME = os.environ["DB_SECRET_NAME"]
@@ -21,6 +22,7 @@ PAYMENT_SUPPLEMENT_COMPLEMENT_COUNTER = "PAYMENT_SUPPLEMENT_COMPLEMENT_COUNTER"
 PAYMENT_SUPPLEMENT_GROUP_COUNTER= "PAYMENT_SUPPLEMENT_GROUP_COUNTER"
 
 DOMAIN_BILLING_UUID = '06736565-d281-7f74-8000-3db5bf2e9707'
+
 
 class FormatDate(Enum):
     RFC = "01922bd5-20ad-721c-a4ba-b4c3c0b40987"
@@ -78,6 +80,7 @@ class ErrorCode(Enum):
     INVALID_RELATION = "El Tipo de relación de factura no existe"
     DIFFERENT_CLIENT = "Cliente de factura a relacionar no es el mismo cliente a facturar"
     SUBSIDIARY_NOT_FOUND = "El campo 'subsidiary_id' es obligatorio y no fue proporcionado o es inválido"
+    ERROR_IN_DOCUMENT = "error_at_create_document"
 
 class ActionTypes(Enum):
     CREDIT_NOTES_SEARCH = "credit_notes_search"
@@ -207,10 +210,31 @@ NOTIFICATION_PROMISSORY_DELETE = 'invoice_promissory_notes_delete'
 
 class CatTipoRelacionSat(Enum):
     REPLACE_CFDI_04 = "0190557a-b5f7-79d8-a460-ecde95c9bd76"
+    NC_DE_DOC_RELACIONADOS_01 = "0190557a-b5f7-71cb-ad6b-35811c1e6678"
+
+@unique
+class Subjects(Enum):
+    AFECTACION_DE_INGRESOS = ("019083fa-7f82-760d-bc10-082e16060d6d", "AFECTACION_DE_INGRESOS")
+
+    def __new__(cls, id, descripcion):
+        obj = object.__new__(cls)
+        obj._value_ = id
+        obj.descripcion = descripcion
+        return obj
     
 class RangeTolerance(Enum):
     MIN_AMOUNT_TOLERANCE = Decimal("1.00")
     MAX_AMOUNT_TOLERANCE = Decimal("10000.00")
+
+@unique
+class Subjects(Enum):
+    AFECTACION_DE_INGRESOS = ("019083fa-7f82-760d-bc10-082e16060d6d", "AFECTACION_DE_INGRESOS")
+
+    def __new__(cls, id, descripcion):
+        obj = object.__new__(cls)
+        obj._value_ = id
+        obj.descripcion = descripcion
+        return obj
 
 class RetainedType(Enum):
     MILLAR = "MILLAR"
@@ -322,6 +346,22 @@ class Events(Enum):
     TRANSFER_DESASSOCIATE_CUSTOMER = "billing-collect.desassociate-customer-transfer.updated"
     PAYMENT_MANUAL_LOCAL = "billing-collect.payment-manual-local.created"
     PAYMENT_ASSOCIATE = "billing-collect.partial-payment.created.out"
-    
+    DEBT_INVOICE = "billing-collect.debt-invoice.updated"
+    DEBT_RESERVE = "billing-collect.debt-reserve.updated"
+    DEBT_BACK = "billing-collect.debt-back.updated"
+
 DEFAULT_CREDIT_DAYS = 60
 DEFAULT_BLOCK_DAYS = 61
+
+AJUSTE_DE_INGRESOS = "AJUSTE DE INGRESOS"
+
+@unique
+class Subjects(Enum):
+    AFECTACION_DE_INGRESOS = ("019083fa-7f82-760d-bc10-082e16060d6d", "AFECTACION_DE_INGRESOS")
+    CANCELACION_DE_DOCUMENTOS = ("019083fa-7f82-7325-995b-928a754a1b64", "CANCELACION_DE_DOCUMENTOS")
+
+    def __new__(cls, id, descripcion):
+        obj = object.__new__(cls)
+        obj._value_ = id
+        obj.descripcion = descripcion
+        return obj
