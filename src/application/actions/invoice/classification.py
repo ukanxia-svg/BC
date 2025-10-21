@@ -74,7 +74,7 @@ def invoices_list(data, context):
         return Err(ErrorCode.ERROR_INTEGRITY.value)
 
 
-@register_action("billing-collect.receivable.status.update.in")
+@register_action("billing-collect.receivable-status.update.in")
 def invoices_update_status(data, context):
     try:
         with SessionManager() as session_manager:
@@ -143,9 +143,6 @@ def set_event_out(status):
 def build_by_invoice(invoice_id, data, session_manager):
     comment = data.get("comment", "")
     receivable = data.get("object_status_id", "")
-    # balance, total = InvoiceBalanceRepository(
-    #     session_manager.session
-    # ).calc_invoice_balance(invoice_id)
 
     credit_note = init_json_credit_note()
     credit_note = get_invoice_data(invoice_id, credit_note, comment, session_manager, receivable)

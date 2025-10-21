@@ -86,7 +86,7 @@ def document_list(data, context):
         return Err(ErrorCode.ERROR_INTEGRITY.value)
 
 
-@register_action("billing-collect.cancel_balance_to_documents.update.in")
+@register_action("billing-collect.balance-documents-cancel.update.in")
 def cancel_blance_document(data, context):
     try:
         email=context.get("email", "")
