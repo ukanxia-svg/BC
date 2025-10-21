@@ -308,6 +308,7 @@ class PaymentRepository:
             Pagos.SIN_APLICAR_COPAN.value,
             Pagos.TOTALMENTE_APLICADO_COPAN.value,
             Pagos.PARCIALMENTE_APLICADO_COPAN.value,
+            Pagos.CANCELADO_COPAN.value,
         ]
         
         base_conditions = [Payment.subsidiary_id == subsidiary_id, Payment.object_status_id.in_(ObjectsValidate)]

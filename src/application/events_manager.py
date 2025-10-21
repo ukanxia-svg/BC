@@ -148,4 +148,7 @@ DOMAIN_EVENTS = {
         {"event": "billing-collect.credit-note.created.out", "data": ""},
         "billing-collect.credit-note.created",
     ],
+    "billing-collect.payment-supplement.updated-xml.in": [
+        {"event": "billing-collect.payment-supplement.updated-supplement-for-resend.in", "data": []}
+    ]
 }
