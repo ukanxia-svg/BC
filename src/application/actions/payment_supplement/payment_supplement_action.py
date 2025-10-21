@@ -73,7 +73,7 @@ def internal_cancelation_payment_complement(data, context):
         )
         return {"error": str(e)}
     
-@register_action("billing-collect.change-status-complement.updated")
+@register_action("billing-collect.change-status-complement.update.in")
 def update_change_status_payment_complement(data, context):
     try:
         with SessionManager() as session_manager:
