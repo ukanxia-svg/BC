@@ -24,8 +24,12 @@ from domain.entities.credit.credit import (
     CreditNoteFixedData,
     CreditNoteInvoice,
 )
-from domain.entities.customers.customers import Customers
-from domain.entities.filter import FilterBillingCreditNotes, FilterCreditNotes
+from domain.entities.customers.customers import (
+    Customers, SharedCustomers, CustomerNames
+)
+from domain.entities.filter import (
+    FilterBilling, FilterBillingCreditNotes, FilterCreditNotes
+)
 from domain.entities.invoice.electronic_postmark import ElectronicPostmark
 from domain.entities.invoice.invoice_fix_data import InvoiceFixData
 from domain.entities.invoice.invoices import Invoices
@@ -44,7 +48,8 @@ from domain.utils.responses import PaginationTest
 from domain.utils.rounder import to_decimal_with_two_places
 from domain.utils.status_enums import DocumentTypes, Facturas, Generico, NotasDeCredito
 from infrastructure.session_manager import SessionManager
-
+from sqlalchemy import cast, literal, update
+from domain.entities.catalogs.cat_documents_type import GeneralDocument
 
 DATE_FORMAT = "%d/%m/%Y"
 ENV_CANCELACION_ID = NotasDeCredito.ENV_CANCELACION.value
@@ -804,6 +809,196 @@ class CreditNoteRepository:
         balance = round(Decimal(credit_note_total_value - total_related_sum), 2)
 
         return str(balance)
+
+    def get_credit_note_for_balance_cancellation(self, filters: FilterBilling):
+
+        cus_obj_est = aliased(ObjectStatus)
+        cre_obj_est = aliased(ObjectStatus)
+
+        CustomerState = aliased(CatStatus)
+        creditState = aliased(CatStatus)
+
+        query = (
+            select(
+                Subsidiaries.name.label("subsidiary"),
+                Customers.short_name.label("clv_customer"),
+                Customers.name.label("customer"),
+                CustomerState.name.label("customer_status"),
+                CatSeries.name.label("serie"),
+                CreditNote.credit_note_id.label("document_id"),
+                CreditNoteFixedData.formatted_folio.label("folio"),
+                CatMonedaSat.name.label("currency"),
+                CreditNote.total.label("amount"),
+                CreditNote.antiquity_days.label("days_antiquity"),
+                CreditNote.credit_note_date.label("document_date"),
+                literal('').label("date_maturity"),
+                CreditNote.object_status_id.label("doc_status_id"),
+                creditState.name.label("doc_status"),
+                CustomerNames.customer_name
+            )
+            .select_from(SharedCustomers)
+            .join(
+                Customers, Customers.customer_id == SharedCustomers.customer_id
+            )
+            .join(
+                Subsidiaries, 
+                Subsidiaries.subsidiary_id == SharedCustomers.subsidiary_id
+            )
+            .join(
+                cus_obj_est,
+                cus_obj_est.object_status_id == SharedCustomers.object_status_id
+            )
+            .join(CustomerState, cus_obj_est.cat_status_id == CustomerState.cat_status_id)
+            .join(CreditNote, and_(
+                SharedCustomers.customer_id == CreditNote.customer_id,
+                SharedCustomers.subsidiary_id == CreditNote.subsidiary_id
+            ))
+            .join(
+                CatMonedaSat, 
+                CreditNote.moneda_sat_id == CatMonedaSat.cat_moneda_sat_id
+            )
+            .join(
+                CatSeries, 
+                CreditNote.cat_serie_id == CatSeries.cat_serie_id
+            )
+            .join(
+                cre_obj_est,
+                cre_obj_est.object_status_id == CreditNote.object_status_id
+            )
+            .join(
+                creditState,
+                cre_obj_est.cat_status_id == creditState.cat_status_id
+            )
+            .join(
+                CreditNoteFixedData,
+                CreditNote.credit_note_id == CreditNoteFixedData.credit_note_id,
+            )
+            .join(
+                CustomerNames,
+                CustomerNames.customer_name_id == CreditNoteFixedData.customer_name_id,
+                isouter=True
+            )
+            .distinct() 
+        )
+
+        if filters.object_status_ids:
+            query = query.where(CreditNote.object_status_id.in_(filters.object_status_ids))
+        if filters.subsidiary_id:
+            query = query.where(SharedCustomers.subsidiary_id == filters.subsidiary_id)
+        if filters.customer_ids:
+            customer_ids = filters.customer_ids
+
+            id_list = customer_ids.split(',')
+
+            query = query.where(SharedCustomers.customer_id.in_(id_list))
+        if filters.date_init:
+            date_init = datetime.strptime(filters.date_init, "%d/%m/%Y").date()
+            date_end = (
+                datetime.strptime(filters.date_end, "%d/%m/%Y").date() 
+                if filters.date_end 
+                else datetime.now().date()
+            )
+            query = query.where(
+                func.date(CreditNote.credit_note_date).between(date_init, date_end)
+            )
+        '''Se usa folio_invoice_init para folio de nota de credito'''
+        if filters.folio_invoice_init:
+            query = query.filter(
+                cast(CreditNoteFixedData.formatted_folio, String).like(f'%{filters.folio_invoice_init}%')
+            )
+        if filters.amount_end:
+            initial = filters.amount_init if filters.amount_init else 0
+            query = query.where(
+                CreditNote.total.between(initial, filters.amount_end)
+            )
+
+        subquery = query.subquery()
+
+        count_query = (
+            select( subquery.c.doc_status.label("status"), 
+                func.count().label("count")
+            )
+        )
+
+        if filters.object_status_ids:
+            count_query = (
+                select(
+                    subquery.c.doc_status.label("status"), func.count().label("count")
+                )
+                .where(subquery.c.doc_status_id.in_(filters.object_status_ids))
+                .group_by(subquery.c.doc_status)
+            )
+        
+        results = self.session_manager.session.exec(count_query).all()
+
+        count_subquery = count_query.subquery()
+
+        total_count_query = select(func.sum(count_subquery.c.count).label("total_count"))
+        total_count = self.session_manager.session.execute(total_count_query).scalar()
+        
+        if filters.name and filters.name != "0":
+            query = query.where(CreditNote.object_status_id == filters.object_status_ids[int(filters.name)-1])
+
+        pagination = PaginationTest(
+            session=self.session_manager.session,
+            query=query,
+            page=int(filters.page),
+            per_page=int(filters.max_rows),
+        )
+
+        credit_notes = []
+        for item in pagination.items:
+            credit_dict = item._asdict()
+            credit_notes.append(credit_dict)
+
+        count_dict = {status: count for status, count in results}
+
+        updated_cn = []
+
+        if len(credit_notes) > 0:
+            for item in credit_notes:
+                balance = 0
+
+                if balance is not None and balance > 0:
+
+                    item["balance"] = balance
+                    updated_cn.append(item)
+                else:
+                    total_count -= 1
+                    doc_status = item.get("doc_status")
+
+                    if doc_status in count_dict:
+                        count_dict[doc_status] = max(count_dict[doc_status] - 1, 0)
+
+        count_list = [{"status": status, "count": count} for status, count in count_dict.items()]
+
+        return {
+            "total_records": total_count,
+            "page": pagination.page,
+            "per_page": pagination.per_page,
+            "total_pages": pagination.total_pages,
+            "next_page": pagination.next_page,
+            "prev_page": pagination.prev_page,
+            "has_next": pagination.has_next,
+            "has_prev": pagination.has_prev,
+            "data": updated_cn,
+            "count": count_list,
+            "all_records": total_count,
+        }
+
+    def update_credit_note_field(self, updateData: GeneralDocument, field: str = "object_status_id"): 
+        now = pendulum.now("America/Mexico_City")
+
+        query = (
+            update(CreditNote)
+            .where(CreditNote.credit_note_id.in_(updateData.document_ids))
+            .values({field: updateData.object_status_id, "updated_at": now})
+        )
+
+        result = self.session.execute(query)
+        self.session.commit()
+
+        return result.rowcount if result.rowcount > 0 else 0
 
 class CreditNoteDetailRepository:
     def __init__(self, session_manager) -> None:
