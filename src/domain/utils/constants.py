@@ -325,3 +325,6 @@ class Events(Enum):
     
 DEFAULT_CREDIT_DAYS = 60
 DEFAULT_BLOCK_DAYS = 61
+
+class CatObject(Enum):
+    PAYMENT_RECORDS = "PROPUESTAS DE PAGO"
