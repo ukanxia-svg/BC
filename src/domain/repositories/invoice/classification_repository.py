@@ -254,22 +254,43 @@ class  ClassificationRepository(BaseRepository):
             receivableReserva.PCJ_RESERVA.value
         )
 
-        stmt = select(CreditNoteInvoice.credit_note_id).where(
+        stmt = select(
+            CreditNoteInvoice.credit_note_id,
+            CreditNoteInvoice.invoice_id,
+            CreditNoteInvoice.total_related
+        ).where(
             and_(
                 CreditNoteInvoice.document_id == document_id,
                 CreditNoteInvoice.receivable_class_id.in_(reserva)
             )
         )
-        credit_note_id = session.scalars(stmt).first()
+
+        row = session.execute(stmt).first()
         
-        if not credit_note_id:
+        if not row:
             return 
     
-        session.execute(delete(CreditNoteInvoice).where(CreditNoteInvoice.credit_note_id == credit_note_id))
-        session.execute(delete(CreditNoteDetail).where(CreditNoteDetail.credit_note_id == credit_note_id))
-        session.execute(delete(CreditNoteFixedData).where(CreditNoteFixedData.credit_note_id == credit_note_id))
-        
-        parent = session.get(CreditNote, credit_note_id)
-        if parent:
-            session.delete(parent)
-            session.commit()
+        credit_note_id, invoice_id, total = row
+
+        try:
+            session.execute(delete(CreditNoteInvoice).where(CreditNoteInvoice.credit_note_id == credit_note_id))
+            session.execute(delete(CreditNoteDetail).where(CreditNoteDetail.credit_note_id == credit_note_id))
+            session.execute(delete(CreditNoteFixedData).where(CreditNoteFixedData.credit_note_id == credit_note_id))
+
+            parent = session.get(CreditNote, credit_note_id)
+            if parent:
+                session.delete(parent)
+
+                if invoice_id and total:
+                    stmt = (
+                        update(Invoices)
+                        .where(Invoices.invoice_id == invoice_id)
+                        .values(balance=total)
+                    )
+
+                    session.execute(stmt)
+                session.commit()
+        except Exception as e:
+            session.rollback()
+            print(f"Error deleting cancellation document: {e}")
+            raise
