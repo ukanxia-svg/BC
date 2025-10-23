@@ -368,3 +368,4 @@ class Subjects(Enum):
 
 class CatObject(Enum):
     PAYMENT_RECORDS = "PROPUESTAS DE PAGO"
+    
