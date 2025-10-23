@@ -124,7 +124,7 @@ def update_payment_record_action(data, context):
 def _build_payload_update(data):
     return {
         "payment_record_id": data["payment_record_id"],
-        "invoice_status": data["invoice_status"],
+        "object_status_id": data["object_status_id"],
         "customer_id": data["customer_id"],
         "company_id": data["company_id"],
     }

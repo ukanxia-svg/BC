@@ -72,6 +72,22 @@ def internal_cancelation_payment_complement(data, context):
             f"\nError at internal_cancelation_payment_complement action: {str(e)}, data: {data}\n"
         )
         return {"error": str(e)}
+    
+@register_action("billing-collect.change-status-complement.update.in")
+def update_change_status_payment_complement(data, context):
+    try:
+        with SessionManager() as session_manager:
+            repository = PaymentComplementRepository(session_manager)
+            payment_complement_id = data.get("complement_id", None)
+            status_process = data.get("status", None)
+            if payment_complement_id is None:
+                return Ok({"error": "No se encontro complemento de pago"}) 
+
+            result = repository.update_change_status(payment_complement_id, status_process)
+            return Ok(result)
+    except Exception as e:
+        logger.error(f"\nError update_change_status_complement: {str(e)}, data: {data}\n")
+        return {str(e)}
 
 @register_action("billing-collect.get-related-invoices-payment-complement.list.in")
 def get_related_invoices_payment_complement(data, context):
@@ -327,3 +343,26 @@ def create_payment_supplement_group_by_payment(data, context):
             f"\nError at create_payment_supplement_group_by_payment action: {str(e)}, data: {data}\n"
         )
         return {"error": str(e)}
+
+@register_action("billing-collect.payment-supplement.updated-xml.in")
+def update_payment_supplement_for_resend(data, context):
+    try:
+        with SessionManager() as session_manager:
+            repository = PaymentComplementRepository(session_manager)
+            payment_supplement_id = data.get("payment_supplement_id", None)
+            xml = data.get("xml", None)
+            if payment_supplement_id is None:
+                return {"error": "payment_supplement_id not provided"}
+            if xml is None:
+                return {"error": "xml not provided"}
+            result = repository.update_payment_supplement_to_pending(payment_supplement_id, update_only=True)
+            if result.get("error") is not None:
+                return result
+            DOMAIN_EVENTS[context["event"]][0]["data"] = {"xml": xml, "payment_supplement_id": payment_supplement_id}
+            return Ok(result)
+    except Exception as e:
+        logger.error(
+            f"\nError at update_payment_supplement_for_resend action: {str(e)}, data: {data}\n"
+        )
+        return {"error": str(e)}
+    

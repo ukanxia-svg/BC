@@ -5,8 +5,9 @@ from result import Ok, Err
 from application.actions.custom_action import register_action
 from domain.utils.serialization import make_serializable
 from domain.repositories.external.external_user_customers_repository import ExternalUserCustomersRepository
-from domain.repositories.payments.payment_record_external_repository import PaymentRecordsRepositoryPortalInternal
-
+from domain.repositories.payments.payment_record import PaymentRecordRepository
+from domain.repositories.payments.payment_record_repository import PaymentRecord     
+from infrastructure.session_manager import SessionManager
 
 
 logger = logging.getLogger(__name__)
@@ -35,8 +36,6 @@ def get_customers_by_user_event(data, context):
         return Err(f"Error retrieving customers: {str(e)}")
 
 
-
-
 @register_action("billing-collect.payment-records.get.in")
 def get_payment_records_event(data, context):
     try:
@@ -44,8 +43,10 @@ def get_payment_records_event(data, context):
         if not customer_id:
             return Err(CUSTOMER_ID_REQUIRED_ERROR)
 
-        payment_repository = PaymentRecordsRepositoryPortalInternal()
-        payment_records = payment_repository.list_payment_records_by_customer_id(customer_id)
+        with SessionManager() as session_manager:
+            payment_repository = PaymentRecordRepository(session_manager)
+            payment_records = payment_repository.list_payment_records_by_customer_id(customer_id)
+
         logger.info(f"Retrieved {len(payment_records)} payment records")
 
         response_data = {"payment_records": payment_records}
@@ -66,13 +67,14 @@ def get_payment_records_paginated_event(data, context):
         max_rows = data.get("max_rows", 25)
         prioritize = data.get("prioritize", "latest")
 
-        payment_repository = PaymentRecordsRepositoryPortalInternal()
-        payment_records, total_count, next_cursor = payment_repository.paginate(
-            customer_id=customer_id,
-            page=page,
-            max_rows=max_rows,
-            prioritize=prioritize
-        )
+        with SessionManager() as session_manager:
+            payment_repository = PaymentRecordRepository(session_manager)
+            payment_records, total_count, next_cursor = payment_repository.paginate(
+                customer_id=customer_id,
+                page=page,
+                max_rows=max_rows,
+                prioritize=prioritize
+            )
 
         logger.info(f"Retrieved {len(payment_records)} of {total_count} payment records")
 
@@ -97,8 +99,9 @@ def get_payment_records_stats_event(data, context):
         if not customer_id:
             return Err(CUSTOMER_ID_REQUIRED_ERROR)
 
-        payment_repository = PaymentRecordsRepositoryPortalInternal()
-        payment_records = payment_repository.list_payment_records_by_customer_id(customer_id)
+        with SessionManager() as session_manager:
+            payment_repository = PaymentRecordRepository(session_manager)
+            payment_records = payment_repository.list_payment_records_by_customer_id(customer_id)
         
         total_records = len(payment_records)
         total_amount = 0
@@ -161,3 +164,4 @@ def get_payment_records_stats_event(data, context):
     except Exception as e:
         logger.error(f"Error retrieving payment records statistics: {e}")
         return Err(f"Error retrieving payment records statistics: {str(e)}")
+    
