@@ -47,13 +47,16 @@ class PaymentRecordRepository:
             raise e
     
     def update(self, payment_record_id: str, data: dict):
+        # Obtener el nombre del estado desde el data recibido
+        status_name = data.get('object_status_id')
         
+        if status_name is None:
+            raise ValueError("Missing required field: 'object_status_id' in data")
         
-        status_name = data['object_status_id']
         object_name = CatObject.PAYMENT_RECORDS.value
 
         # Buscar el UUID correcto del estado
-        stmt = (
+        status_lookup_query = (
             select(ObjectStatus.object_status_id)
             .join(CatObjects, CatObjects.cat_object_id == ObjectStatus.cat_object_id)
             .join(CatStatus, CatStatus.cat_status_id == ObjectStatus.cat_status_id)
@@ -63,7 +66,7 @@ class PaymentRecordRepository:
             )
         )
 
-        result = self.session_manager.session.execute(stmt).scalar_one_or_none()
+        result = self.session_manager.session.execute(status_lookup_query).scalar_one_or_none()
 
         if result is None:
             raise ValueError(f"No se encontró object_status_id para {object_name} con estado '{status_name}'")
@@ -180,7 +183,6 @@ class PaymentRecordRepository:
         except Exception as e:
             self.session_manager.session.rollback()
             raise e
-
 
     def list_payment_records_by_customer_id(self, customer_id: str, limit: int = None) -> List[Dict[str, Any]]:
         """
@@ -366,7 +368,6 @@ class PaymentRecordRepository:
                     "customer_id": str(row.customer_id),
                     "customer_short_name": row.customer_short_name,
                     "customer_name": row.customer_name,
-                    "name": row.customer_name,
                     "formapago_sat": row.formapago_sat,
                     "formatted_folios": ", ".join(formatted_folios) if formatted_folios else "",
                     "moneda": row.moneda,
@@ -378,7 +379,6 @@ class PaymentRecordRepository:
                     "retention": row.retention,
                     "total_neto": total_neto,
                     "exchange_rate": float(exchange_rate) if exchange_rate else None,
-                    "status": row.status_name,
                     "invoice_status": row.status_name,
                     "reference_bankfeed": row.reference_bankfeed,
                     "bank_account": row.bank_account,
@@ -431,13 +431,16 @@ class PaymentRecordRepository:
                 )
                 .join(Customers, PaymentRecord.customer_id == Customers.customer_id)
                 .join(Company, PaymentRecord.company_id == Company.company_id)
-                .where(PaymentRecord.customer_id == filters.get('customer_id'))
             )
- 
+            
+            # Agregar condicional para filtro opcional de customer_id
+            customer_id = filters.get('customer_id')
+            if customer_id:
+                query = query.where(PaymentRecord.customer_id == customer_id)
+
             results = self.session_manager.session.exec(query).all()
             
             return results
-            
             
         except Exception as e:
             logger.error(f"Error listing payment records with filters {filters}: {e}")
