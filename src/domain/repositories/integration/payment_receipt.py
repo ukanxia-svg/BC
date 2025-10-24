@@ -73,9 +73,7 @@ class PaymentReceiptRepository(BaseRepository):
             query = select(PaymentInvoice.payment_invoice_id,PaymentInvoice.invoice_id, PaymentInvoice.payment_id)\
                 .where(PaymentInvoice.payment_id == payment_id)
             data = self.session_manager.session.exec(query).all()
-            print(len(data))
             for item in data:
-                print(item)
                 data = item._asdict()
                 data["rel_id"] = data.pop("payment_invoice_id")
                 data["is_available"] = "false"
