@@ -842,8 +842,6 @@ class InvoiceBatchRepository:
 
             final_error = "".join(filter(None, error_accumulator))
 
-            if self._incorrect_zip_code(row.get("cp", ""), row.get("rfc", "")):
-                final_error = "Código postal no válido, "
         except Exception as e:
             logger.error(e, exc_info=True, stack_info=True)
             return Err(ErrorCode.UNEXPECTED_ERROR.value)
@@ -925,7 +923,57 @@ class InvoiceBatchRepository:
             logger.info(f"request_id: {self.request_id} - response: No se encontró cliente")
             return " No se encontró cliente(Revisa ID, RFC o CP (columna A, B y W)), "
 
-        return self._handle_customer_data_result(row, new_row, customer_data)
+        cusomter_row = customer_data[0]
+        msj = None
+        cusomter_row, msj = self._process_customer_data_query(customer_data, row.get("cp"))
+        if msj:
+            return msj
+    
+        return self._handle_customer_data_result(row, new_row, cusomter_row)
+
+    @staticmethod
+    def _process_customer_data_query(customer_data, cp):
+        """
+        Valida resultados de cliente para seleccionar direccion
+        1. Si no hay razon social ni dirección preferente se valida que no haya más de un CP
+        2. Si no hay razon social preferente pero hay dirección preferente se selecciona esa dirección
+        3. Se valida que haya alguna dirección con CP no nulo
+
+        Args:
+            customer_data: lista de objetos con atributos zip_code, rs_pref, address_pref
+
+        Returns:
+            tuple: (row_selected, feedback) 
+        """
+
+        feedback = None
+        row_selected = customer_data[0]
+
+        all_rs_pref_null = all(row.rs_pref is None for row in customer_data)
+        all_address_pref_null = all(row.address_pref is None for row in customer_data)
+        all_cp_null = all(row.zip_code is None for row in customer_data)
+
+        if all_cp_null:
+            return row_selected, "No hay código postal para este cliente, "
+
+        if all_rs_pref_null:
+            if all_address_pref_null and not cp:
+                zip_codes = {row.zip_code for row in customer_data if row.zip_code not in (None, "0")}
+                if len(zip_codes) > 1:
+                    feedback = f"Hay más de un código postal para este cliente({', '.join(sorted(zip_codes))}), "
+            else:
+                row_selected = next(
+                    (row for row in customer_data if row.address_pref is not None and row.zip_code not in (None, "0")),
+                    row_selected
+                )
+        else:
+            razon_pref = row_selected.customer_name_id
+            if all_address_pref_null and not cp:
+                zip_codes = {row.zip_code for row in customer_data if row.customer_name_id == razon_pref and row.zip_code not in (None, "0")}
+                if len(zip_codes) > 1:
+                    feedback = f"Hay más de un código postal para este cliente({', '.join(sorted(zip_codes))}), "
+
+        return row_selected, feedback
 
     @staticmethod
     def _create_customer_filter(row):

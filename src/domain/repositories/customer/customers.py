@@ -803,7 +803,6 @@ class CustomerRepository:
         filtered_query = (
             select(final_query)
             .where(*conditions)
-            .limit(1)
         )
 
         final_result = self.session_manager.session.execute(filtered_query).fetchall()
@@ -811,7 +810,7 @@ class CustomerRepository:
         if not final_result:
             return final_result
 
-        return final_result[0]
+        return final_result
 
     def get_customers_for_batch(self):
 
@@ -833,7 +832,7 @@ class CustomerRepository:
 
         cte_query_rs = (
             select(
-                CustomerNames,  # esto selecciona todas las columnas de CustomerName
+                CustomerNames,
                 CustomerNamesPreferences.customer_name_id.label("es_preferente"),
                 row_number_rs
             )
@@ -882,10 +881,12 @@ class CustomerRepository:
                 razon_social.c.customer_name_id,
                 razon_social.c.name.label("customer_name"),
                 razon_social.c.rfc,
+                razon_social.c.es_preferente.label("rs_pref"),
                 direcciones_con_prioridad.c.customer_address_id,
                 direcciones_con_prioridad.c.street,
                 direcciones_con_prioridad.c.indoor_number,
                 direcciones_con_prioridad.c.outdoor_number,
+                direcciones_con_prioridad.c.es_preferente.label("address_pref"),
                 CatCountries.short_name.label("country"),
                 CatCountries.sat_key,
                 CatStates.name.label("state"),
@@ -898,7 +899,7 @@ class CustomerRepository:
                 CatRegimenfiscalSat.name.label("regimen_fiscal"),
                 CatRegimenfiscalSat.cat_regimenfiscal_sat_id,
                 CatRegimenfiscalSat.regimenfiscal_sat,
-                CustomerAccounts.account_sap.label("cie_sap")
+                CustomerAccounts.account_sap.label("cie_sap"),
             )
             .join(SharedCustomers, SharedCustomers.customer_id == Customers.customer_id)
             .join(razon_social, 
@@ -928,9 +929,10 @@ class CustomerRepository:
                 or_(
                     SharedCustomers.object_status_id == StatusClient.ACTIVO.value, 
                     SharedCustomers.object_status_id == StatusClient.PROSPECTO.value
-                )
+                ),
+                CatZips.zip_code.isnot(None), CatZips.zip_code != '0'
             )
-            .order_by(razon_social.c.rn, direcciones_con_prioridad.c.rn, CatZips.zip_code)
+            .order_by(razon_social.c.rn, direcciones_con_prioridad.c.rn)
         )
 
         return query_customers.subquery()
