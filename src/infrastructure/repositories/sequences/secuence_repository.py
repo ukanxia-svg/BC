@@ -21,23 +21,25 @@ class SequenceRepository:
         Obtiene el siguiente valor de la secuencia (avanza la secuencia).
         Siempre abre y cierra una sesión exclusiva.
         """
+        value = None
         with self._get_session() as session:
             result = session.exec(
                 text(f'SELECT nextval(\'{SCHEMA_BILLING}."{sequence_name}"\');')
             )
             value = result.scalar()
             logger.info(f"Creacion de sequencia: {sequence_name} resultado: {value}")
-            return value
+        return value
 
     def get_currval(self, sequence_name: str) -> int:
         """
         Obtiene el último valor usado en la secuencia en esta sesión (no avanza).
         Solo funciona si antes ya se llamó a nextval en la MISMA sesión.
         """
+        value = None
         with self._get_session() as session:
             result = session.exec(
                 text(f'SELECT currval(\'{SCHEMA_BILLING}."{sequence_name}"\');')
             )
             value = result.scalar()
             logger.info(f"Creacion de sequencia: {sequence_name} resultado: {value}")
-            return value
+        return value
