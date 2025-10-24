@@ -930,6 +930,7 @@ def customerCompany(context, row, new_row):
                     filter_customer
                 )
                 if customer_data:
+                    customer_data = customer_data[0]
                     row, new_row = customerData(context, row, new_row, customer_data)
                     new_row["customer"], msjError = validateFixed(
                         new_row.get("customer", {})
