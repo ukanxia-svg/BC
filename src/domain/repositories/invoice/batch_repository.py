@@ -923,13 +923,13 @@ class InvoiceBatchRepository:
             logger.info(f"request_id: {self.request_id} - response: No se encontró cliente")
             return " No se encontró cliente(Revisa ID, RFC o CP (columna A, B y W)), "
 
-        cusomter_row = customer_data[0]
+        customer_row = customer_data[0]
         msj = None
-        cusomter_row, msj = self._process_customer_data_query(customer_data, row.get("cp"))
+        customer_row, msj = self._process_customer_data_query(customer_data, row.get("cp"))
         if msj:
             return msj
     
-        return self._handle_customer_data_result(row, new_row, cusomter_row)
+        return self._handle_customer_data_result(row, new_row, customer_row)
 
     @staticmethod
     def _process_customer_data_query(customer_data, cp):
