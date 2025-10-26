@@ -100,7 +100,7 @@ class OtherIncomeRepository(GeneralRepository):
     
     def update_is_invoiced_by_id(self, other_income_detail_id: UUID, updated_by: str = None) -> bool:
         """
-        Actualiza la bandera is_invoiced a TRUE para un registro específico
+        Actualiza la bandera is_invoice a TRUE para un registro específico en other_incomes
         
         Args:
             other_income_detail_id: ID del detalle de otros ingresos
@@ -111,7 +111,7 @@ class OtherIncomeRepository(GeneralRepository):
         """
         try:
             update_data = {
-                "is_invoiced": True,
+                "is_invoice": True,
                 "updated_at": mexico_current_time()
             }
             
@@ -119,8 +119,11 @@ class OtherIncomeRepository(GeneralRepository):
                 update_data["updated_by"] = updated_by
             
             statement = (
-                update(OtherIncomeDetail)
-                .where(OtherIncomeDetail.other_income_detail_id == other_income_detail_id)
+                update(OtherIncome)
+                .where(OtherIncome.other_income_id.in_(
+                    select(OtherIncomeDetail.other_income_id)
+                    .where(OtherIncomeDetail.other_income_detail_id == other_income_detail_id)
+                ))
                 .values(**update_data)
             )
             
@@ -130,7 +133,7 @@ class OtherIncomeRepository(GeneralRepository):
             
         except Exception as e:
             self.session.rollback()
-            raise ValueError(f"Error al actualizar is_invoiced: {str(e)}")
+            raise ValueError(f"Error al actualizar is_invoice: {str(e)}")
         
     def fetch_other_income_details_linked_to_credit_note(self, credit_note_uuid: str) -> List[OtherIncomeDetail]:
         """Obtiene OtherIncomeDetail ligados a la nota de crédito indicada."""
