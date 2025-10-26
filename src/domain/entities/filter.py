@@ -68,6 +68,7 @@ class FilterBilling(BaseModel):
     invoices_formatted_folio: Optional[list] = Field(default=None)
     search_account: Optional[str] = Field(default=None)
     subsidiary_ids: Optional[list] = Field(default=None)
+    invoice_ids: Optional[list] = Field(default=[])
 
 class FilterBillingCreditNotes(BaseModel):
     subsidiary_id: Optional[uuid.UUID] = Field(default=None)
