@@ -29,6 +29,7 @@ class InvoicePersister:
             self._persist_general_public(aggregate)
             self._persist_flight_plan(aggregate)
             self._persist_flat_fee_invoices(aggregate)
+            self._persist_other_income_invoices(aggregate)
             
         except Exception as e:
             logger.error(f"Error persisting invoice: {aggregate.invoice.invoice_id}; {e}")
@@ -137,4 +138,13 @@ class InvoicePersister:
             existing_flat_fee.object_status_id = FlatFeeStatus.FACTURADO.value
         
         self.repositories.get("Invoice").create(InvoiceMapper.to_flat_fee_invoice_model(aggregate.flat_flees))
+        
+    def _persist_other_income_invoices(self, aggregate: InvoiceAggregate):
+        """Persiste las facturas de otros ingresos si existen."""
+        if not aggregate.other_incomes:
+            return
+            
+        for other_income in aggregate.other_incomes:
+            other_income_model = InvoiceMapper.to_other_income_invoice_model(other_income)
+            self.repositories.get("Invoice").create(other_income_model)
 

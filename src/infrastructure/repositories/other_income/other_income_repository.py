@@ -5,6 +5,7 @@ from uuid import UUID
 from typing import Iterable, List
 from sqlmodel import select, update
 from sqlmodel import Session
+from domain.entities.catalogs.cat_taxes import CatTaxes
 from domain.entities.orders.order import Order
 from domain.entities.orders.order_detail import OrderDetail
 from domain.entities.other_income.other_incomes import OtherIncome
@@ -45,13 +46,18 @@ class OtherIncomeRepository(GeneralRepository):
 
         query = select(
             OtherIncomeDetail.other_income_detail_id,
+            Customers.customer_id,
             Customers.name.label("customer"),
-            OtherIncomeDetail.description.label("description"),
+            Order.description.label("description"),
             OtherIncomeDetail.income_amount.label("amount"),
             OtherIncomeDetail.income_date.label("date"),
             CatOtherIncomesType.name.label("income_type"),
+            Contract.contract_id,
             Contract.short_name.label("contract"),
-            CatMonedaSat.name.label("currency")
+            CatMonedaSat.cat_moneda_sat_id,
+            CatMonedaSat.name.label("currency"),
+            CatTaxes.cat_tax_id,
+            CatTaxes.tax_percentage.label("tax_percentage"),
             ).join(
                 OtherIncome, OtherIncomeDetail.other_income_id == OtherIncome.other_income_id
             ).join(
@@ -62,6 +68,8 @@ class OtherIncomeRepository(GeneralRepository):
                 Customers, Order.customer_id == Customers.customer_id
             ).join(
                 CatMonedaSat, Order.cat_moneda_sat_id == CatMonedaSat.cat_moneda_sat_id
+            ).join(
+                CatTaxes, Order.cat_tax_id == CatTaxes.cat_tax_id
             ).join(
                 Contract, Order.contract_integration_id == Contract.contract_id, isouter=True
             ).where(

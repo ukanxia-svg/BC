@@ -81,36 +81,38 @@ class BusinessAreasRepository(BaseRepository):
         
         if search:
             query = (
-            select(
-                BusinessAreas.business_area_id,
-                BusinessAreas.name.label('business_area_name'),
-                BusinessAreas.short_name.label('business_area_short_name'),
-                Company.name.label('company_name'),
-                Subsidiaries.name.label('subsidiary_name')
-            )
-            .join(SubsidiaryCompanyBusiness, SubsidiaryCompanyBusiness.business_area_id ==  BusinessAreas.business_area_id, isouter=True)
-            .join(SubsidiaryCompanies, SubsidiaryCompanies.subsidiary_company_id == SubsidiaryCompanyBusiness.subsidiary_company_id, isouter=True)
-            .join(Company, Company.company_id == SubsidiaryCompanies.company_id)
-            .join(Subsidiaries, Subsidiaries.subsidiary_id == SubsidiaryCompanies.subsidiary_id)
-            .where(Company.company_id == search.company_id and Subsidiaries.subsidiary_id == search.subsidiary_id)
+                select(
+                    BusinessAreas.business_area_id,
+                    BusinessAreas.name.label('business_area_name'),
+                    BusinessAreas.short_name.label('business_area_short_name'),
+                    Company.name.label('company_name'),
+                    Subsidiaries.name.label('subsidiary_name')
+                )
+                .join(SubsidiaryCompanyBusiness, SubsidiaryCompanyBusiness.business_area_id == BusinessAreas.business_area_id)
+                .join(SubsidiaryCompanies, SubsidiaryCompanies.subsidiary_company_id == SubsidiaryCompanyBusiness.subsidiary_company_id)
+                .join(Company, Company.company_id == SubsidiaryCompanies.company_id)
+                .join(Subsidiaries, Subsidiaries.subsidiary_id == SubsidiaryCompanies.subsidiary_id)
+                .where(
+                    SubsidiaryCompanies.subsidiary_id == search.subsidiary_id,
+                    SubsidiaryCompanies.company_id == search.company_id
+                )
             )
             
             if search.search_text:
                 search_pattern = f"%{search.search_text.upper().strip()}%"
-                query = query.where(or_(func.upper(BusinessAreas.name).like(search_pattern)))
+                query = query.where(func.upper(BusinessAreas.name).like(search_pattern))
         
         results = self.session_manager.session.exec(query).all()
 
         formatted_results = [
-        {
-            "business_area_id": str(result.business_area_id),
-            "business_area_name": result.business_area_name,
-            "business_area_short_name": result.business_area_short_name,
-            "company_name": result.company_name,
-            "subsidiary_name": result.subsidiary_name  
-        }
-        for result in results
+            {
+                "business_area_id": str(result.business_area_id),
+                "business_area_name": result.business_area_name,
+                "business_area_short_name": result.business_area_short_name,
+                "company_name": result.company_name,
+                "subsidiary_name": result.subsidiary_name  
+            }
+            for result in results
         ]
 
         return formatted_results
-
