@@ -142,7 +142,7 @@ class InvoicePersister:
     def _persist_other_income_invoices(self, aggregate: InvoiceAggregate):
         """
         Persiste las facturas de otros ingresos si existen.
-        También actualiza la bandera is_invoiced = TRUE en other_incomes_details.
+        También actualiza la bandera is_invoice = TRUE en other_incomes_details.
         """
         if not aggregate.other_incomes:
             return
@@ -154,20 +154,20 @@ class InvoicePersister:
             other_income_model = InvoiceMapper.to_other_income_invoice_model(other_income)
             self.repositories.get("Invoice").create(other_income_model)
             
-            # 2. Actualizar is_invoiced = TRUE en other_incomes_details
+            # 2. Actualizar is_invoice = TRUE en other_incomes
             if other_income.other_income_detail_id:
                 try:
-                    other_income_repo.update_is_invoiced_by_id(
+                    other_income_repo.update_is_invoice_by_id(
                         other_income_detail_id=other_income.other_income_detail_id,
                         updated_by=aggregate.invoice.created_by
                     )
                     logger.info(
-                        f"is_invoiced actualizado para other_income_detail_id: "
+                        f"is_invoice actualizado para other_incomes: "
                         f"{other_income.other_income_detail_id}"
                     )
                 except Exception as e:
                     logger.error(
-                        f"Error actualizando is_invoiced para "
+                        f"Error actualizando is_invoice para "
                         f"other_income_detail_id {other_income.other_income_detail_id}: {str(e)}"
                     )
                     raise

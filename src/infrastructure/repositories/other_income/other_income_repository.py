@@ -1,22 +1,22 @@
 
 
 from datetime import datetime
-from uuid import UUID
 from typing import Iterable, List
-from sqlmodel import select, update
-from sqlmodel import Session
+from uuid import UUID
+
+from sqlmodel import Session, select, update
+
+from domain.entities.base_entity import mexico_current_time
+from domain.entities.catalogs.Cat_other_incomes_type import CatOtherIncomesType
+from domain.entities.catalogs.cat_moneda_sat import CatMonedaSat
 from domain.entities.catalogs.cat_taxes import CatTaxes
+from domain.entities.contracts.contracts import Contract
+from domain.entities.customers.customers import Customers
+from domain.entities.filter import FilterBilling
 from domain.entities.orders.order import Order
 from domain.entities.orders.order_detail import OrderDetail
 from domain.entities.other_income.other_incomes import OtherIncome
 from domain.entities.other_income.other_incomes_details import OtherIncomeDetail
-from domain.utils.status_enums import Generico
-from domain.entities.base_entity import mexico_current_time
-from domain.entities.catalogs.Cat_other_incomes_type import CatOtherIncomesType
-from domain.entities.catalogs.cat_moneda_sat import CatMonedaSat
-from domain.entities.contracts.contracts import Contract
-from domain.entities.customers.customers import Customers
-from domain.entities.filter import FilterBilling
 from domain.repositories.GeneralRepository.GeneralRepository import GeneralRepository
 
 
@@ -98,7 +98,7 @@ class OtherIncomeRepository(GeneralRepository):
         return results
     
     
-    def update_is_invoiced_by_id(self, other_income_detail_id: UUID, updated_by: str = None) -> bool:
+    def update_is_invoice_by_id(self, other_income_detail_id: UUID, updated_by: str = None) -> bool:
         """
         Actualiza la bandera is_invoice a TRUE para un registro específico en other_incomes
         

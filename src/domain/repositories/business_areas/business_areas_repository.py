@@ -100,7 +100,14 @@ class BusinessAreasRepository(BaseRepository):
             
             if search.search_text:
                 search_pattern = f"%{search.search_text.upper().strip()}%"
-                query = query.where(func.upper(BusinessAreas.name).like(search_pattern))
+                query = query.where(
+                    or_(
+                        func.upper(BusinessAreas.name).like(search_pattern),
+                        func.upper(BusinessAreas.short_name).like(search_pattern),
+                        func.upper(Company.name).like(search_pattern),
+                        func.upper(Subsidiaries.name).like(search_pattern)
+                    )
+                )
         
         results = self.session_manager.session.exec(query).all()
 
