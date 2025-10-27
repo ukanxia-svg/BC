@@ -67,5 +67,5 @@ class InvoiceMapper:
         return FlatFeeInvoices(**asdict(flat_flee_dataclass))
     
     @staticmethod
-    def to_othe_income_invoice_model(other_incomes):
+    def to_other_income_invoice_model(other_incomes):
         return OtherIncomeInvoice(**asdict(other_incomes))

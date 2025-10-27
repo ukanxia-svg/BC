@@ -1,21 +1,22 @@
 
 
 from datetime import datetime
-from uuid import UUID
 from typing import Iterable, List
-from sqlmodel import select, update
-from sqlmodel import Session
+from uuid import UUID
+
+from sqlmodel import Session, select, update
+
+from domain.entities.base_entity import mexico_current_time
+from domain.entities.catalogs.Cat_other_incomes_type import CatOtherIncomesType
+from domain.entities.catalogs.cat_moneda_sat import CatMonedaSat
+from domain.entities.catalogs.cat_taxes import CatTaxes
+from domain.entities.contracts.contracts import Contract
+from domain.entities.customers.customers import Customers
+from domain.entities.filter import FilterBilling
 from domain.entities.orders.order import Order
 from domain.entities.orders.order_detail import OrderDetail
 from domain.entities.other_income.other_incomes import OtherIncome
 from domain.entities.other_income.other_incomes_details import OtherIncomeDetail
-from domain.utils.status_enums import Generico
-from domain.entities.base_entity import mexico_current_time
-from domain.entities.catalogs.Cat_other_incomes_type import CatOtherIncomesType
-from domain.entities.catalogs.cat_moneda_sat import CatMonedaSat
-from domain.entities.contracts.contracts import Contract
-from domain.entities.customers.customers import Customers
-from domain.entities.filter import FilterBilling
 from domain.repositories.GeneralRepository.GeneralRepository import GeneralRepository
 
 
@@ -45,13 +46,18 @@ class OtherIncomeRepository(GeneralRepository):
 
         query = select(
             OtherIncomeDetail.other_income_detail_id,
+            Customers.customer_id,
             Customers.name.label("customer"),
-            OtherIncomeDetail.description.label("description"),
+            Order.description.label("description"),
             OtherIncomeDetail.income_amount.label("amount"),
             OtherIncomeDetail.income_date.label("date"),
             CatOtherIncomesType.name.label("income_type"),
+            Contract.contract_id,
             Contract.short_name.label("contract"),
-            CatMonedaSat.name.label("currency")
+            CatMonedaSat.cat_moneda_sat_id,
+            CatMonedaSat.name.label("currency"),
+            CatTaxes.cat_tax_id,
+            CatTaxes.tax_percentage.label("tax_percentage"),
             ).join(
                 OtherIncome, OtherIncomeDetail.other_income_id == OtherIncome.other_income_id
             ).join(
@@ -62,6 +68,8 @@ class OtherIncomeRepository(GeneralRepository):
                 Customers, Order.customer_id == Customers.customer_id
             ).join(
                 CatMonedaSat, Order.cat_moneda_sat_id == CatMonedaSat.cat_moneda_sat_id
+            ).join(
+                CatTaxes, Order.cat_tax_id == CatTaxes.cat_tax_id
             ).join(
                 Contract, Order.contract_integration_id == Contract.contract_id, isouter=True
             ).where(
@@ -90,9 +98,9 @@ class OtherIncomeRepository(GeneralRepository):
         return results
     
     
-    def update_is_invoiced_by_id(self, other_income_detail_id: UUID, updated_by: str = None) -> bool:
+    def update_is_invoice_by_id(self, other_income_detail_id: UUID, updated_by: str = None) -> bool:
         """
-        Actualiza la bandera is_invoiced a TRUE para un registro específico
+        Actualiza la bandera is_invoice a TRUE para un registro específico en other_incomes
         
         Args:
             other_income_detail_id: ID del detalle de otros ingresos
@@ -103,7 +111,7 @@ class OtherIncomeRepository(GeneralRepository):
         """
         try:
             update_data = {
-                "is_invoiced": True,
+                "is_invoice": True,
                 "updated_at": mexico_current_time()
             }
             
@@ -111,8 +119,11 @@ class OtherIncomeRepository(GeneralRepository):
                 update_data["updated_by"] = updated_by
             
             statement = (
-                update(OtherIncomeDetail)
-                .where(OtherIncomeDetail.other_income_detail_id == other_income_detail_id)
+                update(OtherIncome)
+                .where(OtherIncome.other_income_id.in_(
+                    select(OtherIncomeDetail.other_income_id)
+                    .where(OtherIncomeDetail.other_income_detail_id == other_income_detail_id)
+                ))
                 .values(**update_data)
             )
             
@@ -122,7 +133,7 @@ class OtherIncomeRepository(GeneralRepository):
             
         except Exception as e:
             self.session.rollback()
-            raise ValueError(f"Error al actualizar is_invoiced: {str(e)}")
+            raise ValueError(f"Error al actualizar is_invoice: {str(e)}")
         
     def fetch_other_income_details_linked_to_credit_note(self, credit_note_uuid: str) -> List[OtherIncomeDetail]:
         """Obtiene OtherIncomeDetail ligados a la nota de crédito indicada."""

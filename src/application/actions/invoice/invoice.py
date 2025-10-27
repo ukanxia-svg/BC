@@ -1443,6 +1443,13 @@ def _process_invoice_cancellation(data, context, repositories):
         data.get("general_cancellation_data").get("document_uuid"),
         context["email"]
     )
+    
+    # NUEVA LÓGICA: Liberar relación con otros ingresos
+    repositories['invoice_locales_use_case'].release_other_income_relation(
+        data.get("general_cancellation_data").get("document_uuid"),
+        context["email"]
+    )
+    
     repositories['invoice_fixed_data'].update_date_sent_cancel(data)
     
     return result
