@@ -95,6 +95,7 @@ class ContractRepository:
                 )
             )
             .where(Contract.company_id == filters.company_id)
+            .where(Contract.subsidiary_id == filters.subsidiary_id)
         )
 
         results = self.session_manager.session.exec(query).all()
