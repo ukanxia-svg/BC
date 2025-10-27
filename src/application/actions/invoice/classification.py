@@ -260,8 +260,7 @@ def create_cancellation_document(
     return data, {"count": count, "response": respuesta}, doc_id
 
 def credit_note_not_created(data, respuesta):
-    respuesta = f"{respuesta}"
-    "Problema al crear documento de cancelación \n"
+    respuesta = "Problema al crear documento de cancelación \n" + str(respuesta)
     data["document_ids"] = []
     return data, {"count": 0, "response": respuesta}, None
 
