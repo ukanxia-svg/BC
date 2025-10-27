@@ -71,14 +71,16 @@ class PaymentReceiptRepository(BaseRepository):
     def create_payment_receipt_by_payment(self, payment_id):
         try:
             query = select(PaymentInvoice.payment_invoice_id,PaymentInvoice.invoice_id, PaymentInvoice.payment_id)\
-                .where(Payment.payment_id == payment_id)
-            for item in self.session_manager.session.exec(query).all():
+                .where(PaymentInvoice.payment_id == payment_id)
+            data = self.session_manager.session.exec(query).all()
+            for item in data:
                 data = item._asdict()
                 data["rel_id"] = data.pop("payment_invoice_id")
                 data["is_available"] = "false"
                 data["integration_payment_receipt_id"] = str(uuid7())
                 receipt = PaymentReceipt(**data)
                 self.session_manager.session.add(receipt)
+                self.session_manager.session.flush()
         except Exception as error:
             logger.debug(f"Payment Receipt {payment_id} Error en la actualizacion payment receipt: {error}")
         

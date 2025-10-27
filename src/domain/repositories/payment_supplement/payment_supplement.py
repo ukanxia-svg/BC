@@ -559,7 +559,7 @@ class PaymentComplementRepository:
 
     def update_invoices_ppd(self, invoice_ids, context):
         try:
-            PPD_cat_metodopago_sat_id = CatMetodoPagoSatIds.PUE.value
+            PPD_cat_metodopago_sat_id = CatMetodoPagoSatIds.PPD.value
 
             for invoice_id in invoice_ids:
                 foundInvoice = self.session_manager.session.query(Invoice).filter(Invoice.invoice_id == invoice_id).one_or_none()

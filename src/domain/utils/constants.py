@@ -365,3 +365,7 @@ class Subjects(Enum):
         obj._value_ = id
         obj.descripcion = descripcion
         return obj
+
+class CatObject(Enum):
+    PAYMENT_RECORDS = "PROPUESTAS DE PAGO"
+    
