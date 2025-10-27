@@ -24,6 +24,7 @@ from domain.repositories.invoice.invoice_repository import InvoiceRepository
 from domain.repositories.invoice.classification_repository import ClassificationRepository
 from domain.repositories.payments.payments import RelationshipPaymentInvoiceRepository
 from domain.utils.constants import CatTipoRelacionSat, ErrorCode, Subjects, Events
+from domain.utils.data_sanitization_utils import deep_type_to_string
 from domain.utils.response_message import OkMessage
 from domain.utils.status_enums import (Facturas, DocumentTypes, NotasDeCredito,
                                        StatusClient, receivableReserva,
@@ -81,18 +82,8 @@ def invoices_update_status(data, context):
             repository = ClassificationRepository(Invoices, session_manager)
             status = data.get("object_status_id")
 
-            for reserva in receivableReserva:
-                if status == reserva.value:
-                    data, result = create_cancellation_document(data, context, session_manager)
-                    
-                    count = 0 
-                    if data.get("document_ids"):
-                        count = change_recievable_class(context, repository, data, status, session_manager, Events.DEBT_RESERVE.value)
-
-                    result["count"] = count
-                    return Ok(result)
-            
-            result = change_recievable_class(context, repository, data, status, session_manager)
+            event = Events.DEBT_RESERVE.value if status in (r.value for r in receivableReserva) else None
+            result = change_receivable_class(context, repository, data, session_manager, event)
 
         return Ok(result)
 
@@ -104,7 +95,32 @@ def invoices_update_status(data, context):
         )
         return Err(ErrorCode.ERROR_INTEGRITY.value)
 
-def change_recievable_class(context, repository, data, status, session_manager, event=""):
+@register_action("billing-collect.cancellation-document.create.in")
+def cancellation_document_reserve(data, context):
+    try:
+        with SessionManager() as session_manager:
+            data, result, doc_cancel = create_cancellation_document(data, context, session_manager)
+                    
+            if data.get("document_ids") and doc_cancel:
+                data_out = {
+                    "document_ids": [doc_cancel],
+                    "cat_document_type_id": DocumentTypes.FACTURA.value
+                }
+                DOMAIN_EVENTS[context["event"]][0]["data"] = deep_type_to_string(
+                    data_out
+                )
+
+        return Ok(result)
+
+    except IntegrityError as e:
+        logger.error(
+            f"Error de integridad de datos: {e}",
+            stack_info=True,
+            exc_info=True,
+        )
+        return Err(ErrorCode.ERROR_INTEGRITY.value)
+
+def change_receivable_class(context, repository, data, session_manager, event=""):
     document_id = data.get("document_ids")[0]
 
     old_receivable = get_old_receivable_class(session_manager, document_id)
@@ -142,7 +158,7 @@ def set_event_out(status):
 
 def build_by_invoice(invoice_id, data, session_manager):
     comment = data.get("comment", "")
-    receivable = data.get("object_status_id", "")
+    receivable = data.get("object_status_id", None)
 
     credit_note = init_json_credit_note()
     credit_note = get_invoice_data(invoice_id, credit_note, comment, session_manager, receivable)
@@ -165,7 +181,6 @@ def build_by_payment(context, document_id, comment, session_manager):
     credit_note = init_json_credit_note()
     credit_note = get_invoice_data(document_id, credit_note, comment, balance, session_manager)
     credit_note = get_customer_data(credit_note, session_manager)
-    # credit_note = get_usocfdi(credit_note, document_id)
     credit_note = get_invoice_details(credit_note, document_id, balance, session_manager)
     return credit_note
 
@@ -192,6 +207,7 @@ def create_cancellation_document(
             session_manager
         )
 
+    doc_id = credit_note.get("credit_note_id", None)
     error = credit_note.get("error", "")
     folio = credit_note.get("folio", "")
     credit_note.pop("error", None)
@@ -221,7 +237,7 @@ def create_cancellation_document(
             f"No se creo nota de credito: {error}"
         )
     if isinstance(response, Err):
-        return credit_note_not_created(folio, data, respuesta)
+        return credit_note_not_created(data, respuesta)
 
     folios = [
         msg.split(": ")[1]
@@ -231,7 +247,7 @@ def create_cancellation_document(
     ]
 
     if len(folios) < 1:
-        return credit_note_not_created(folio, data, respuesta)
+        return credit_note_not_created(data, respuesta)
 
     count += len(folios)
     documents.append(document_id)
@@ -241,13 +257,12 @@ def create_cancellation_document(
     )
 
     data["document_ids"] = documents
-    return data, {"count": count, "response": respuesta}
+    return data, {"count": count, "response": respuesta}, doc_id
 
-def credit_note_not_created(folio, data, respuesta):
-    respuesta = f"{respuesta}"
-    "Problema al crear documento de cancelación \n"
+def credit_note_not_created(data, respuesta):
+    respuesta = "Problema al crear documento de cancelación \n" + str(respuesta)
     data["document_ids"] = []
-    return data, {"count": 0, "response": respuesta}
+    return data, {"count": 0, "response": respuesta}, None
 
 def init_json_credit_note():
     new_json = {}
@@ -429,7 +444,7 @@ def get_usocfdi(credit_note, invoice_id, session_manager):
 
     return credit_note
         
-def set_credit_note_invoices(credit_note, invoice_id, receivable=""):
+def set_credit_note_invoices(credit_note, invoice_id, receivable=None):
     new_cdi = {}
     new_cdi["credit_note_invoice_id"] = uuid7()
     new_cdi["invoice_id"] = invoice_id

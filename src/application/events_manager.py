@@ -10,6 +10,7 @@ class DomainEvents:
     PAYMENT_SUPPLEMENT_CREATED_OUT = "billing-collect.create-payment-supplement.created.out"
     DOCUMENT_CANCELLATION_OUT = "billing-collect.document.cancellation.out"
     BANK_DEPOSIT_UPDATE_OUT = "billing-collect.bank-deposit.update.out"
+    CANCELLATION_DOCUMENT_CREATED = "billing-collect.cancellation-document.created"
     
     # Eventos de entrada
     INVOICE_CREATE_IN = "billing-collect.invoice.create.in"
@@ -150,5 +151,12 @@ DOMAIN_EVENTS = {
     ],
     "billing-collect.payment-supplement.updated-xml.in": [
         {"event": "billing-collect.payment-supplement.updated-supplement-for-resend.in", "data": []}
-    ]
+    ],
+    "billing-collect.cancellation-document.create.in": [
+        {"event": DomainEvents.CANCELLATION_DOCUMENT_CREATED, "data": []}
+    ],
+    "billing-collect.balance-documents-cancel.update.in": [
+        {"event": DomainEvents.CANCELLATION_DOCUMENT_CREATED, "data": []}
+    ],
+
 }
