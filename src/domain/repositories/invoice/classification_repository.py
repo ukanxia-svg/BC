@@ -292,5 +292,5 @@ class  ClassificationRepository(BaseRepository):
                 session.commit()
         except Exception as e:
             session.rollback()
-            print(f"Error deleting cancellation document: {e}")
+            logger.error(f"Error deleting cancellation document: {e}")
             raise

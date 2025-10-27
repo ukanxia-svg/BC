@@ -83,7 +83,7 @@ def invoices_update_status(data, context):
             status = data.get("object_status_id")
 
             event = Events.DEBT_RESERVE.value if status in (r.value for r in receivableReserva) else None
-            result = change_recievable_class(context, repository, data, session_manager, event)
+            result = change_receivable_class(context, repository, data, session_manager, event)
 
         return Ok(result)
 
