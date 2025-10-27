@@ -120,7 +120,7 @@ def cancellation_document_reserve(data, context):
         )
         return Err(ErrorCode.ERROR_INTEGRITY.value)
 
-def change_recievable_class(context, repository, data, session_manager, event=""):
+def change_receivable_class(context, repository, data, session_manager, event=""):
     document_id = data.get("document_ids")[0]
 
     old_receivable = get_old_receivable_class(session_manager, document_id)
