@@ -79,6 +79,8 @@ from domain.repositories.base_repository import BaseRepository
 from typing import Optional
 from uuid import UUID
 
+from utils.refresh_domain_events import refresh_domain_events
+
 
 logger = logging.getLogger(__name__)
 
@@ -99,7 +101,6 @@ def create_credit_note(data, context):
             electronic_postmark_repository = ElectronicPostmarkRepository(session_manager)
             subsidiary_repository = SubsidiariesRepository(CreditNote, session_manager)
             invoice_outer_repository = CatInvoicesOuterIdRepository(session_manager)
-            domain_events = []
 
             credit_note = CreditNote(**data)
             
@@ -112,7 +113,7 @@ def create_credit_note(data, context):
                 data = _process_credit_note_details(
                     data, credit_note, repository, email, session_manager,
                     electronic_postmark_repository, subsidiary_repository,
-                    invoice_outer_repository, credit_note_repository, domain_events, context
+                    invoice_outer_repository, credit_note_repository
                 )
 
             return Ok(f"{OkMessage.CREDIT_NOTE_SUCCESS.value}: {str(data.get('tracking'))}")
@@ -133,7 +134,7 @@ def _validate_fixed_data(fixed_data):
 
 def _process_credit_note_details(data, credit_note, repository, email, session_manager,
                                  electronic_postmark_repository, subsidiary_repository,
-                                 invoice_outer_repository, credit_note_repository, domain_events, context):
+                                 invoice_outer_repository, credit_note_repository):
     
     data["iva_amount"] = Decimal("0.00")
     data["ieps_amount"] = Decimal("0.00")
@@ -193,7 +194,6 @@ def _process_credit_note_details(data, credit_note, repository, email, session_m
         electronic_postmark_repository,
         subsidiary_repository,
         invoice_outer_repository,
-        domain_events
     )
     data["tracking"] = tracking
     
@@ -209,11 +209,9 @@ def _process_credit_note_details(data, credit_note, repository, email, session_m
             data.get("credit_note_fixed_data"),
             data.get("credit_note_invoices")[0].get("invoice_id"),
             contract_repository,
-            domain_events
         )
 
-        if domain_events:
-            DOMAIN_EVENTS[context["event"]].extend(domain_events)
+        
 
     if not isinstance(tracking, Err):
         _save_credit_note_related_entities(data, credit_note, email, session_manager, credit_note_repository)
@@ -456,7 +454,6 @@ def create_data_set_send(
     electronic_postmark_repository,
     subsidiary_repository,
     invoice_outer_repository,
-    domain_events
 ):
     try:
         # Variables base
@@ -835,7 +832,6 @@ def create_order(
     credit_note_fixed_data,
     invoice_id,
     contract_repository,
-    domain_events
 ):
     try:
         contracts = contract_repository.get_contracts_and_invoice(invoice_id)
@@ -913,23 +909,24 @@ def create_order(
             "cat_tax_id": credit_note.iva_cat_taxes_id,
             "object_status_id": Generico.ACTIVO.value,
             "cat_profitability_destination_id": ProfitabilityDestination.LOCALES.value,
-            "is_timbre_prensa": None,
+            "is_timbre_prensa": False,
             "special_event_id": None,
             "credit_note_id": credit_note.credit_note_id,
             "credit_note_folio": credit_note_fixed_data.get("formatted_folio", None),
             "channel_group_id": None,
-            "is_invoice": None,
+            "is_invoice": False,
             "other_incomes_details": other_incomes_details_list
         }
       
         logger.info(f"{data_json}")
 
-        domain_events.append({
-            "event": "sales.other_incomes.create.in",
-            "data": replace_to_str_json(data_json)
-        })
+        try:
+            DOMAIN_EVENTS[DomainEvents.CREDIT_NOTE_CREATE_IN][2]["data"] = replace_to_str_json(data_json)
 
-        logger.info(f"domain_events contenido: {str(domain_events)}")
+        except Exception:
+            logger.warning("No se pudo actualizar DOMAIN_EVENTS[credit-note.create.in] con el payload", exc_info=True)
+
+
 
     except Exception as e:
         logger.error(f"Unexpected error: {str(e)}")

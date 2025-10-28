@@ -17,6 +17,7 @@ class DomainEvents:
     CREDIT_NOTE_CREATE_IN = "billing-collect.credit-note.create.in"
     PAYMENT_CREATE_IN = "billing-collect.payment.create.in"
     DOCUMENT_CANCELLATION_IN = "billing-collect.document.cancellation.in"
+    OTHER_SALES_INVOICE_CREATE_IN = "sales.other_incomes.create.in"
 
 
 DOMAIN_EVENTS = {
@@ -26,7 +27,9 @@ DOMAIN_EVENTS = {
     ],
     DomainEvents.CREDIT_NOTE_CREATE_IN: [
         {"event": DomainEvents.CREDIT_NOTE_CREATED_OUT, "data": ""},
-        "billing-collect.credit-note.created"
+        "billing-collect.credit-note.created",
+        {"event": DomainEvents.OTHER_SALES_INVOICE_CREATE_IN, "data": ""},
+
     ],
     DomainEvents.PAYMENT_CREATE_IN: [
         {"event": DomainEvents.PAYMENT_CREATED_OUT, "data": []}
