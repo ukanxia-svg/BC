@@ -126,6 +126,7 @@ class ElectronicPostmarkRepository:
         if operation_type in {OperationType.ALTA.value, OperationType.BAJA.value}:
             seq_repo = SequenceRepository()
             next_val = seq_repo.get_nextval(SEQ_ELECTRONIC_POSTMARK)
+            
             if not next_val:
                 raise ValueError("Failed to get the next tracking folio value")
 
@@ -137,6 +138,38 @@ class ElectronicPostmarkRepository:
                 "tracking_folio": str(tracking_folio),
                 "cat_document_type_id": document_type_id
             }
+
+            new_postmark = ElectronicPostmark(
+                **postmark_data,
+                operation_type=operation_type,
+                object_status_id=Generico.ACTIVO.value,
+            )
+
+            if operation_type == OperationType.BAJA.value:
+            # Desactiva ALTA activa y hereda metadatos si existe
+                alta = self.session_manager.session.exec(
+                    select(ElectronicPostmark).where(
+                        and_(
+                            ElectronicPostmark.cfdi_id == cfdi_id,
+                            ElectronicPostmark.operation_type == OperationType.ALTA.value,
+                            ElectronicPostmark.object_status_id == Generico.ACTIVO.value,
+                        )
+                    )
+                ).first()
+
+                if alta:
+                    alta.object_status_id = Generico.INACTIVO.value
+                    new_postmark.uuid_postmark = alta.uuid_postmark
+                    new_postmark.document_name = alta.document_name
+                # Registrar la nueva BAJA activa
+                self.session_manager.session.add(new_postmark)
+
+        # 3.5 REVIVIR: inactiva BAJA activa y reactiva ALTA
+        elif operation_type == OperationType.REVIVIR.value:
+            self._deactivate_postmark(cfdi_id, OperationType.BAJA.value)
+            self._activate_postmark(cfdi_id)
+
+
             # new_postmark = ElectronicPostmark(
             #     **postmark_data,
             #     operation_type=operation_type,
