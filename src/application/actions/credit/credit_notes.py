@@ -213,7 +213,7 @@ def _process_credit_note_details(data, credit_note, repository, email, session_m
         )
 
         if domain_events:
-            DOMAIN_EVENTS[context["event"]] = domain_events
+            DOMAIN_EVENTS[context["event"]].extend(domain_events)
 
     if not isinstance(tracking, Err):
         _save_credit_note_related_entities(data, credit_note, email, session_manager, credit_note_repository)
@@ -922,13 +922,15 @@ def create_order(
             "other_incomes_details": other_incomes_details_list
         }
       
-        logger.info(f"domain_events contenido: {str(domain_events)}")
         logger.info(f"{data_json}")
 
         domain_events.append({
             "event": "sales.other_incomes.create.in",
             "data": replace_to_str_json(data_json)
         })
+
+        logger.info(f"domain_events contenido: {str(domain_events)}")
+
     except Exception as e:
         logger.error(f"Unexpected error: {str(e)}")
         return Err(f"Unexpected error: {str(e)}")
