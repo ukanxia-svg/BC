@@ -1,0 +1,21 @@
+name: PR Template Validator
+on:
+  pull_request:
+    types: [opened, edited, synchronize]
+permissions:
+  pull-requests: write
+  issues: write
+  contents: read
+  checks: write
+
+jobs:
+  validate-pr:
+    name: Validate PR Template
+    uses: copan-it/python_template_cid_cd/.github/workflows/pr-template-validator.yml@main
+    with:
+      pr_body: ${{ toJson(github.event.pull_request.body) }}
+      pr_number: ${{ github.event.pull_request.number }}
+      repo_owner: ${{ github.repository_owner }}
+      repo_name: ${{ github.event.repository.name }}
+    secrets:
+      gh_token: ${{ secrets.GITHUB_TOKEN }}
