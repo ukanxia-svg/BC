@@ -436,7 +436,7 @@ class  InvoiceRepository(BaseRepository):
                     "fix_data", func.json_build_object(
                         "customer", func.json_build_object(
                             "customer_id", InvoiceFixData.customer_id,
-                            "customer_name", CustomerNames.name,
+                            "customer_name", CustomerNames.long_name,
                             "account_sap", InvoiceFixData.cie_sap,
                             "city", InvoiceFixData.borough,
                             "country", InvoiceFixData.country,
