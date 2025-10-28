@@ -861,10 +861,7 @@ class CustomerRepository:
         ).select_from(CustomerAddress)
         .outerjoin(
                 CustomerAddressPreference,
-                and_(
-                    CustomerAddressPreference.customer_address_id == CustomerAddress.customer_address_id,
-                CustomerAddressPreference.subsidiary_id == CustomerAddress.subsidiary_id
-                )
+                CustomerAddressPreference.customer_address_id == CustomerAddress.customer_address_id
         )
         .where(
             CustomerAddress.object_status_id == CustomerAddressStatus.ACTIVO.value
@@ -903,10 +900,7 @@ class CustomerRepository:
             )
             .join(SharedCustomers, SharedCustomers.customer_id == Customers.customer_id)
             .join(razon_social, 
-                and_(
-                    razon_social.c.customer_id == Customers.customer_id, 
-                    razon_social.c.subsidiary_id == SharedCustomers.subsidiary_id,
-                ), isouter=True
+                razon_social.c.customer_id == Customers.customer_id, isouter=True
             )
             .join(direcciones_con_prioridad, 
                 direcciones_con_prioridad.c.customer_name_id == razon_social.c.customer_name_id, isouter=True
