@@ -99,7 +99,6 @@ def create_credit_note(data, context):
             electronic_postmark_repository = ElectronicPostmarkRepository(session_manager)
             subsidiary_repository = SubsidiariesRepository(CreditNote, session_manager)
             invoice_outer_repository = CatInvoicesOuterIdRepository(session_manager)
-            domain_events = []
 
             credit_note = CreditNote(**data)
             
@@ -112,7 +111,7 @@ def create_credit_note(data, context):
                 data = _process_credit_note_details(
                     data, credit_note, repository, email, session_manager,
                     electronic_postmark_repository, subsidiary_repository,
-                    invoice_outer_repository, credit_note_repository, domain_events
+                    invoice_outer_repository, credit_note_repository
                 )
 
             return Ok(f"{OkMessage.CREDIT_NOTE_SUCCESS.value}: {str(data.get('tracking'))}")
@@ -133,7 +132,7 @@ def _validate_fixed_data(fixed_data):
 
 def _process_credit_note_details(data, credit_note, repository, email, session_manager,
                                  electronic_postmark_repository, subsidiary_repository,
-                                 invoice_outer_repository, credit_note_repository, domain_events):
+                                 invoice_outer_repository, credit_note_repository):
     
     data["iva_amount"] = Decimal("0.00")
     data["ieps_amount"] = Decimal("0.00")
@@ -193,7 +192,6 @@ def _process_credit_note_details(data, credit_note, repository, email, session_m
         electronic_postmark_repository,
         subsidiary_repository,
         invoice_outer_repository,
-        domain_events
     )
     data["tracking"] = tracking
     
@@ -202,14 +200,16 @@ def _process_credit_note_details(data, credit_note, repository, email, session_m
     logger.debug("RETURN _should_create_order_for_credit_note: %s", flag)
 
     if flag:
+        contract_repository = ContractRepository(session_manager)
         create_order(
             credit_note,
             data.get("credit_note_details"),
             data.get("credit_note_fixed_data"),
             data.get("credit_note_invoices")[0].get("invoice_id"),
-            ContractRepository(session_manager),
-            domain_events
+            contract_repository,
         )
+
+        
 
     if not isinstance(tracking, Err):
         _save_credit_note_related_entities(data, credit_note, email, session_manager, credit_note_repository)
@@ -225,13 +225,13 @@ def _should_create_order_for_credit_note(credit_note):
     logger.debug("ENTER _should_create_order_for_credit_note")
 
     logger.debug(
-    "cmp: subj(%r, %s) == AFECT(%r, %s) -> %s | subs(%r, %s) != NACIONAL(%r, %s) -> %s",
-    credit_note.subject_id, type(credit_note.subject_id).__name__,
+    "cmp: str_subj(%r, %s) == AFECT(%r, %s) -> %s | str_subs(%r, %s) != NACIONAL(%r, %s) -> %s",
+    str(credit_note.subject_id), type(credit_note.subject_id).__name__,
     Subjects.AFECTACION_DE_INGRESOS.value, type(Subjects.AFECTACION_DE_INGRESOS.value).__name__,
-    credit_note.subject_id == Subjects.AFECTACION_DE_INGRESOS.value,
-    credit_note.subsidiary_id, type(credit_note.subsidiary_id).__name__,
+    str(credit_note.subject_id) == Subjects.AFECTACION_DE_INGRESOS.value,
+    str(credit_note.subsidiary_id), type(credit_note.subsidiary_id).__name__,
     Subsidiaries.NACIONAL.value, type(Subsidiaries.NACIONAL.value).__name__,
-    credit_note.subsidiary_id != Subsidiaries.NACIONAL.value,
+    str(credit_note.subsidiary_id) != Subsidiaries.NACIONAL.value,
 )
 
     if not hasattr(credit_note, "subject_id") or not hasattr(credit_note, "subsidiary_id"):
@@ -239,14 +239,14 @@ def _should_create_order_for_credit_note(credit_note):
         raise AttributeError("credit_note must have 'subject_id' and 'subsidiary_id' attributes")
 
     logger.debug(
-        "Comparando subject_id=%r vs esperado=%r | subsidiary_id=%r vs NACIONAL=%r",
-        credit_note.subject_id, Subjects.AFECTACION_DE_INGRESOS.value,
-        credit_note.subsidiary_id, Subsidiaries.NACIONAL.value
+        "Comparing str_subject_id=%r vs expected=%r | str_subsidiary_id=%r vs NACIONAL=%r",
+        str(credit_note.subject_id), Subjects.AFECTACION_DE_INGRESOS.value,
+        str(credit_note.subsidiary_id), Subsidiaries.NACIONAL.value
     )
 
     return (
         str(credit_note.subject_id) == Subjects.AFECTACION_DE_INGRESOS.value
-        and credit_note.subsidiary_id != Subsidiaries.NACIONAL.value
+        and str(credit_note.subsidiary_id) != Subsidiaries.NACIONAL.value
     )
 
 def _validate_detail_fields(detail):
@@ -372,19 +372,19 @@ def _process_credit_note_invoices(invoices, session_manager, email,  subsidiary_
             if (
                 sid is not None
                 and selected_invoice.subtotal == credit_notes_invoice
-                and sid != Subsidiaries.NACIONAL.value
+                and str(sid) != Subsidiaries.NACIONAL.value
             ):
                 _handle_flat_fee(flat_fee_invoice_relation, flat_fee_data)
-                
+
             if (
                 sid is not None
                 and type_invoice == CatInvoiceTypes.OTROS_INGRESOS.value
-                and sid != Subsidiaries.NACIONAL.value
+                and str(sid) != Subsidiaries.NACIONAL.value
             ):
                 _handle_other_income(other_income_invoice_relation, other_incomes_details_data)
         elif balance == total_related:
             selected_invoice.object_status_id = Facturas.PENDIENTE_DE_PAGO.value
-        elif total_related < total:
+        elif total_related < balance:
             selected_invoice.object_status_id = Facturas.PAGADA_PARCIALMENTE.value
             
     for invoice_data in invoices:
@@ -452,7 +452,6 @@ def create_data_set_send(
     electronic_postmark_repository,
     subsidiary_repository,
     invoice_outer_repository,
-    domain_events
 ):
     try:
         # Variables base
@@ -830,12 +829,11 @@ def create_order(
     credit_note_details,
     credit_note_fixed_data,
     invoice_id,
-    ContractRepository,
-    domain_events
+    contract_repository,
 ):
     try:
-        contracts = ContractRepository.get_contracts_and_invoice(invoice_id)
-        
+        contracts = contract_repository.get_contracts_and_invoice(invoice_id)
+
         if contracts and len(contracts) > 0:
             contract_id, business_area_id = contracts[0]
         else:
@@ -909,22 +907,25 @@ def create_order(
             "cat_tax_id": credit_note.iva_cat_taxes_id,
             "object_status_id": Generico.ACTIVO.value,
             "cat_profitability_destination_id": ProfitabilityDestination.LOCALES.value,
-            "is_timbre_prensa": None,
+            "is_timbre_prensa": False,
             "special_event_id": None,
             "credit_note_id": credit_note.credit_note_id,
             "credit_note_folio": credit_note_fixed_data.get("formatted_folio", None),
             "channel_group_id": None,
-            "is_invoice": None,
+            "is_invoice": False,
             "other_incomes_details": other_incomes_details_list
         }
       
-        logger.info(f"domain_events contenido: {str(domain_events)}")
         logger.info(f"{data_json}")
 
-        domain_events.append({
-            "event": "sales.other_incomes.create.in",
-            "data": replace_to_str_json(data_json)
-        })
+        try:
+            DOMAIN_EVENTS[DomainEvents.CREDIT_NOTE_CREATE_IN][2]["data"] = replace_to_str_json(data_json)
+
+        except Exception:
+            logger.warning("No se pudo actualizar DOMAIN_EVENTS[CREDIT_NOTE_CREATE_IN] con el payload", exc_info=True)
+
+
+
     except Exception as e:
         logger.error(f"Unexpected error: {str(e)}")
         return Err(f"Unexpected error: {str(e)}")
