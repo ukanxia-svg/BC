@@ -79,8 +79,6 @@ from domain.repositories.base_repository import BaseRepository
 from typing import Optional
 from uuid import UUID
 
-from utils.refresh_domain_events import refresh_domain_events
-
 
 logger = logging.getLogger(__name__)
 
@@ -241,7 +239,7 @@ def _should_create_order_for_credit_note(credit_note):
         raise AttributeError("credit_note must have 'subject_id' and 'subsidiary_id' attributes")
 
     logger.debug(
-        "Comparing str_subject_id=%r vs esperado=%r | str_subsidiary_id=%r vs NACIONAL=%r",
+        "Comparing str_subject_id=%r vs expected=%r | str_subsidiary_id=%r vs NACIONAL=%r",
         str(credit_note.subject_id), Subjects.AFECTACION_DE_INGRESOS.value,
         str(credit_note.subsidiary_id), Subsidiaries.NACIONAL.value
     )
@@ -386,7 +384,7 @@ def _process_credit_note_invoices(invoices, session_manager, email,  subsidiary_
                 _handle_other_income(other_income_invoice_relation, other_incomes_details_data)
         elif balance == total_related:
             selected_invoice.object_status_id = Facturas.PENDIENTE_DE_PAGO.value
-        elif balance > 0 and total_related < balance:
+        elif total_related < balance:
             selected_invoice.object_status_id = Facturas.PAGADA_PARCIALMENTE.value
             
     for invoice_data in invoices:
@@ -924,7 +922,7 @@ def create_order(
             DOMAIN_EVENTS[DomainEvents.CREDIT_NOTE_CREATE_IN][2]["data"] = replace_to_str_json(data_json)
 
         except Exception:
-            logger.warning("No se pudo actualizar DOMAIN_EVENTS[credit-note.create.in] con el payload", exc_info=True)
+            logger.warning("No se pudo actualizar DOMAIN_EVENTS[CREDIT_NOTE_CREATE_IN] con el payload", exc_info=True)
 
 
 
