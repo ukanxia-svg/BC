@@ -2,7 +2,7 @@ import os
 import json
 from sqlmodel import Session, create_engine
 from ds_security_validation.utils import Utils
-CONNECTION_STRING = None
+CONNECTION_STRING = "postgresql://dbdev:x4H9O3Q2A9687Vq8@localhost:1253/postgres"
 class SessionManager:
     def __init__(self) -> None:
         global CONNECTION_STRING

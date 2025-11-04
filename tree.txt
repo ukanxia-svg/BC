@@ -1,0 +1,1222 @@
+.
+├── CHANGELOG.md
+├── docker-compose.yml
+├── Dockerfile
+├── global-bundle.pem
+├── Makefile
+├── pytest.ini
+├── README.md
+├── requirements-dev.txt
+├── requirements.txt
+├── scripts
+│   └── create_payment_record.py
+├── sonar-project.properties
+├── src
+│   ├── application
+│   │   ├── actions
+│   │   │   ├── accounting
+│   │   │   │   ├── bank_deposit_action.py
+│   │   │   │   └── __pycache__
+│   │   │   │       └── bank_deposit_action.cpython-313.pyc
+│   │   │   ├── addendas
+│   │   │   │   ├── addendas.py
+│   │   │   │   └── __pycache__
+│   │   │   │       └── addendas.cpython-313.pyc
+│   │   │   ├── batch_billing
+│   │   │   │   ├── batch_billing.py
+│   │   │   │   └── __pycache__
+│   │   │   │       └── batch_billing.cpython-313.pyc
+│   │   │   ├── bucket
+│   │   │   │   ├── bucket.py
+│   │   │   │   └── __pycache__
+│   │   │   │       └── bucket.cpython-313.pyc
+│   │   │   ├── business_areas
+│   │   │   │   ├── business_areas_action.py
+│   │   │   │   └── __pycache__
+│   │   │   │       └── business_areas_action.cpython-313.pyc
+│   │   │   ├── cancellation
+│   │   │   │   ├── balance_cancellation.py
+│   │   │   │   └── __pycache__
+│   │   │   │       └── balance_cancellation.cpython-313.pyc
+│   │   │   ├── catalogs
+│   │   │   │   ├── catalogs_classification.py
+│   │   │   │   ├── catalogs_generic.py
+│   │   │   │   ├── cat_concept_payment.py
+│   │   │   │   ├── cat_conversional_type.py
+│   │   │   │   ├── cat_critical_exception_app.py
+│   │   │   │   ├── cat_invoice_operation_class.py
+│   │   │   │   ├── cat_motivocancelacion_sat.py
+│   │   │   │   ├── cat_reasons_cancellation.py
+│   │   │   │   ├── cat_sansa_rates.py
+│   │   │   │   ├── cat_series.py
+│   │   │   │   ├── cat_usocfdi_filter_tax_regime.py
+│   │   │   │   ├── cat_weeks.py
+│   │   │   │   ├── invoice_sub_types.py
+│   │   │   │   └── __pycache__
+│   │   │   │       ├── catalogs_classification.cpython-313.pyc
+│   │   │   │       ├── catalogs_generic.cpython-313.pyc
+│   │   │   │       ├── cat_concept_payment.cpython-313.pyc
+│   │   │   │       ├── cat_conversional_type.cpython-313.pyc
+│   │   │   │       ├── cat_critical_exception_app.cpython-313.pyc
+│   │   │   │       ├── cat_invoice_operation_class.cpython-313.pyc
+│   │   │   │       ├── cat_motivocancelacion_sat.cpython-313.pyc
+│   │   │   │       ├── cat_reasons_cancellation.cpython-313.pyc
+│   │   │   │       ├── cat_sansa_rates.cpython-313.pyc
+│   │   │   │       ├── cat_series.cpython-313.pyc
+│   │   │   │       ├── cat_usocfdi_filter_tax_regime.cpython-313.pyc
+│   │   │   │       ├── cat_weeks.cpython-313.pyc
+│   │   │   │       └── invoice_sub_types.cpython-313.pyc
+│   │   │   ├── cfdis
+│   │   │   │   ├── cfdis.py
+│   │   │   │   └── __pycache__
+│   │   │   │       └── cfdis.cpython-313.pyc
+│   │   │   ├── companies
+│   │   │   │   ├── company.py
+│   │   │   │   └── __pycache__
+│   │   │   │       └── company.cpython-313.pyc
+│   │   │   ├── complementos
+│   │   │   │   ├── complement.py
+│   │   │   │   └── __pycache__
+│   │   │   │       └── complement.cpython-313.pyc
+│   │   │   ├── Contract
+│   │   │   │   ├── contract_action.py
+│   │   │   │   └── __pycache__
+│   │   │   │       └── contract_action.cpython-313.pyc
+│   │   │   ├── credit
+│   │   │   │   ├── credit_notes.py
+│   │   │   │   └── __pycache__
+│   │   │   │       └── credit_notes.cpython-313.pyc
+│   │   │   ├── custom_action.py
+│   │   │   ├── customer
+│   │   │   │   ├── customer_integration_action.py
+│   │   │   │   ├── customers_action.py
+│   │   │   │   └── __pycache__
+│   │   │   │       ├── customer_integration_action.cpython-313.pyc
+│   │   │   │       └── customers_action.cpython-313.pyc
+│   │   │   ├── electronic_postmark
+│   │   │   │   ├── postmark.py
+│   │   │   │   └── __pycache__
+│   │   │   │       └── postmark.cpython-313.pyc
+│   │   │   ├── external
+│   │   │   │   ├── external_user_customers_action.py
+│   │   │   │   ├── external_users_action.py
+│   │   │   │   └── __pycache__
+│   │   │   │       ├── external_user_customers_action.cpython-313.pyc
+│   │   │   │       └── external_users_action.cpython-313.pyc
+│   │   │   ├── flat_fees
+│   │   │   │   ├── flat_fee.py
+│   │   │   │   └── __pycache__
+│   │   │   │       └── flat_fee.cpython-313.pyc
+│   │   │   ├── high_level_functions.py
+│   │   │   ├── __init__.py
+│   │   │   ├── integration
+│   │   │   │   ├── payment_receipt_electronic.py
+│   │   │   │   └── __pycache__
+│   │   │   │       └── payment_receipt_electronic.cpython-313.pyc
+│   │   │   ├── invoice
+│   │   │   │   ├── classification.py
+│   │   │   │   ├── invoice_batch_build.py
+│   │   │   │   ├── invoice_builder.py
+│   │   │   │   ├── invoice_mongo.py
+│   │   │   │   ├── invoice.py
+│   │   │   │   ├── invoice_request.py
+│   │   │   │   ├── invoices_batch.py
+│   │   │   │   └── __pycache__
+│   │   │   │       ├── classification.cpython-313.pyc
+│   │   │   │       ├── invoice_batch_build.cpython-313.pyc
+│   │   │   │       ├── invoice_builder.cpython-313.pyc
+│   │   │   │       ├── invoice.cpython-313.pyc
+│   │   │   │       ├── invoice_mongo.cpython-313.pyc
+│   │   │   │       ├── invoice_request.cpython-313.pyc
+│   │   │   │       └── invoices_batch.cpython-313.pyc
+│   │   │   ├── not_air_sales
+│   │   │   │   ├── not_air_sales.py
+│   │   │   │   └── __pycache__
+│   │   │   │       └── not_air_sales.cpython-313.pyc
+│   │   │   ├── notifications
+│   │   │   │   ├── notificactions.py
+│   │   │   │   └── __pycache__
+│   │   │   │       └── notificactions.cpython-313.pyc
+│   │   │   ├── other_income
+│   │   │   │   ├── other_income_action.py
+│   │   │   │   └── __pycache__
+│   │   │   │       └── other_income_action.cpython-313.pyc
+│   │   │   ├── payment_batch
+│   │   │   │   ├── payment_bath.py
+│   │   │   │   └── __pycache__
+│   │   │   │       └── payment_bath.cpython-313.pyc
+│   │   │   ├── payments
+│   │   │   │   ├── payment_invoice_report_action.py
+│   │   │   │   ├── payment_reader_action.py
+│   │   │   │   ├── payment_record_invoice_action.py
+│   │   │   │   ├── payment_record_notifications.py
+│   │   │   │   ├── payment_records_action.py
+│   │   │   │   ├── payments_action.py
+│   │   │   │   ├── payment_transfer_action.py
+│   │   │   │   ├── portal_payments_acction.py
+│   │   │   │   └── __pycache__
+│   │   │   │       ├── payment_invoice_report_action.cpython-313.pyc
+│   │   │   │       ├── payment_reader_action.cpython-313.pyc
+│   │   │   │       ├── payment_record_invoice_action.cpython-313.pyc
+│   │   │   │       ├── payment_record_notifications.cpython-313.pyc
+│   │   │   │       ├── payment_records_action.cpython-313.pyc
+│   │   │   │       ├── payments_action.cpython-313.pyc
+│   │   │   │       ├── payment_transfer_action.cpython-313.pyc
+│   │   │   │       └── portal_payments_acction.cpython-313.pyc
+│   │   │   ├── payments_ext
+│   │   │   │   ├── migration_action.py
+│   │   │   │   ├── payments_ext_action.py
+│   │   │   │   ├── payments_ext_customers_action.py
+│   │   │   │   └── __pycache__
+│   │   │   │       ├── migration_action.cpython-313.pyc
+│   │   │   │       ├── payments_ext_action.cpython-313.pyc
+│   │   │   │       └── payments_ext_customers_action.cpython-313.pyc
+│   │   │   ├── payments_int
+│   │   │   │   ├── payment_records_int_action.py
+│   │   │   │   └── __pycache__
+│   │   │   │       └── payment_records_int_action.cpython-313.pyc
+│   │   │   ├── payment_supplement
+│   │   │   │   ├── payment_supplement_action.py
+│   │   │   │   └── __pycache__
+│   │   │   │       └── payment_supplement_action.cpython-313.pyc
+│   │   │   ├── promissory_note
+│   │   │   │   ├── promissory_note_action.py
+│   │   │   │   └── __pycache__
+│   │   │   │       └── promissory_note_action.cpython-313.pyc
+│   │   │   ├── __pycache__
+│   │   │   │   ├── custom_action.cpython-313.pyc
+│   │   │   │   ├── high_level_functions.cpython-313.pyc
+│   │   │   │   └── __init__.cpython-313.pyc
+│   │   │   ├── replies
+│   │   │   │   ├── business_areas.py
+│   │   │   │   ├── cat_cities.py
+│   │   │   │   ├── cat_countries.py
+│   │   │   │   ├── cat_municipalities.py
+│   │   │   │   ├── cat_neighborhoods.py
+│   │   │   │   ├── cat_objects.py
+│   │   │   │   ├── cat_regions.py
+│   │   │   │   ├── cat_states.py
+│   │   │   │   ├── cat_status.py
+│   │   │   │   ├── cat_zips.py
+│   │   │   │   ├── company.py
+│   │   │   │   ├── products.py
+│   │   │   │   ├── promissory_notes.py
+│   │   │   │   ├── __pycache__
+│   │   │   │   │   ├── business_areas.cpython-313.pyc
+│   │   │   │   │   ├── cat_cities.cpython-313.pyc
+│   │   │   │   │   ├── cat_countries.cpython-313.pyc
+│   │   │   │   │   ├── cat_municipalities.cpython-313.pyc
+│   │   │   │   │   ├── cat_neighborhoods.cpython-313.pyc
+│   │   │   │   │   ├── cat_objects.cpython-313.pyc
+│   │   │   │   │   ├── cat_regions.cpython-313.pyc
+│   │   │   │   │   ├── cat_states.cpython-313.pyc
+│   │   │   │   │   ├── cat_status.cpython-313.pyc
+│   │   │   │   │   ├── cat_zips.cpython-313.pyc
+│   │   │   │   │   ├── company.cpython-313.pyc
+│   │   │   │   │   ├── products.cpython-313.pyc
+│   │   │   │   │   ├── promissory_notes.cpython-313.pyc
+│   │   │   │   │   └── subsidiary.cpython-313.pyc
+│   │   │   │   └── subsidiary.py
+│   │   │   ├── request_client
+│   │   │   │   ├── catalogs.py
+│   │   │   │   ├── __pycache__
+│   │   │   │   │   ├── catalogsstateDiagram-v2
+    [*] --> PENDIENTE_DE_RELACIONAR : Creación
+    PENDIENTE_DE_RELACIONAR --> RELACIONADA : Relacionar CFDIs
+    RELACIONADA --> POR_APLICAR : CFDI Timbrado
+    POR_APLICAR --> PARCIALMENTE_APLICADO : Aplicación parcial
+    POR_APLICAR --> PAGADO_TOTALMENTE : Aplicación total
+    PARCIALMENTE_APLICADO --> PAGADO_TOTALMENTE : Aplicación restante
+
+    PENDIENTE_DE_RELACIONAR --> CANCELADO : Cancelación
+    RELACIONADA --> CANCELADO : Cancelación
+    POR_APLICAR --> CANCELADO : Cancelación
+
+    RELACIONADA --> ENV_CANCELACION : Inicio cancelación
+    ENV_CANCELACION --> CANCELADO : Confirmación cancelación.cpython-313.pyc
+│   │   │   │   │   ├── resend_documents.cpython-313.pyc
+│   │   │   │   │   └── update_documents.cpython-313.pyc
+│   │   │   │   ├── resend_documents.py
+│   │   │   │   └── update_documents.py
+│   │   │   ├── subjects
+│   │   │   │   ├── __pycache__
+│   │   │   │   │   └── subject_action.cpython-313.pyc
+│   │   │   │   └── subject_action.py
+│   │   │   └── subsidiaries
+│   │   │       ├── __pycache__
+│   │   │       │   └── subsidiary_parameters_action.cpython-313.pyc
+│   │   │       └── subsidiary_parameters_action.py
+│   │   ├── builders
+│   │   │   └── invoices
+│   │   │       ├── InvoiceBuilderFactory.py
+│   │   │       ├── invoice_builder.py
+│   │   │       ├── InvoiceNationalBuilder.py
+│   │   │       └── __pycache__
+│   │   │           └── invoice_builder.cpython-313.pyc
+│   │   ├── business.py
+│   │   ├── events_manager.py
+│   │   ├── factories
+│   │   │   ├── __pycache__
+│   │   │   │   └── tax_pipeline_factory.cpython-313.pyc
+│   │   │   └── tax_pipeline_factory.py
+│   │   ├── Mappers
+│   │   │   ├── details_mapper.py
+│   │   │   ├── output
+│   │   │   │   └── invoice
+│   │   │   │       └── accounting_mapper.py
+│   │   │   ├── __pycache__
+│   │   │   │   └── details_mapper.cpython-313.pyc
+│   │   │   └── xml
+│   │   │       ├── body_mapper.py
+│   │   │       ├── electronic_postmark_mapper.py
+│   │   │       ├── fixed_data_mapper.py
+│   │   │       ├── general_public_mapper.py
+│   │   │       ├── header_mapper.py
+│   │   │       ├── invoice_mapper.py
+│   │   │       └── __pycache__
+│   │   │           ├── body_mapper.cpython-313.pyc
+│   │   │           ├── electronic_postmark_mapper.cpython-313.pyc
+│   │   │           ├── fixed_data_mapper.cpython-313.pyc
+│   │   │           ├── general_public_mapper.cpython-313.pyc
+│   │   │           └── header_mapper.cpython-313.pyc
+│   │   ├── persisters
+│   │   │   ├── invoice_persister.py
+│   │   │   └── __pycache__
+│   │   │       └── invoice_persister.cpython-313.pyc
+│   │   ├── __pycache__
+│   │   │   ├── business.cpython-313.pyc
+│   │   │   └── events_manager.cpython-313.pyc
+│   │   ├── services
+│   │   │   ├── orchestrators
+│   │   │   │   ├── invoice_director.py
+│   │   │   │   ├── __pycache__
+│   │   │   │   │   └── invoice_director.cpython-313.pyc
+│   │   │   │   ├── tax_calculator.py
+│   │   │   │   └── taxes
+│   │   │   │       ├── __pycache__
+│   │   │   │       │   └── RetainedTaxCalculator.cpython-313.pyc
+│   │   │   │       └── RetainedTaxCalculator.py
+│   │   │   └── pipeline
+│   │   │       ├── __pycache__
+│   │   │       │   └── TaxPipeline.cpython-313.pyc
+│   │   │       └── TaxPipeline.py
+│   │   ├── tasks
+│   │   │   └── pending_proof_retention_file_notifier.py
+│   │   ├── useCases
+│   │   │   ├── create_invoice_use_case.py
+│   │   │   ├── features
+│   │   │   │   ├── feature_use_case.py
+│   │   │   │   └── __pycache__
+│   │   │   │       └── feature_use_case.cpython-313.pyc
+│   │   │   ├── invoices
+│   │   │   │   ├── invoice_locales_use_case.py
+│   │   │   │   └── __pycache__
+│   │   │   │       └── invoice_locales_use_case.cpython-313.pyc
+│   │   │   └── __pycache__
+│   │   │       └── create_invoice_use_case.cpython-313.pyc
+│   │   └── utils
+│   │       ├── notification_processor.py
+│   │       ├── payment_record_formatters.py
+│   │       └── __pycache__
+│   │           ├── notification_processor.cpython-313.pyc
+│   │           └── payment_record_formatters.cpython-313.pyc
+│   ├── app.py
+│   ├── domain
+│   │   ├── aggregates
+│   │   │   ├── invoice_aggregate.py
+│   │   │   └── __pycache__
+│   │   │       └── invoice_aggregate.cpython-313.pyc
+│   │   ├── constants
+│   │   │   ├── external_payments.py
+│   │   │   └── __pycache__
+│   │   │       └── external_payments.cpython-313.pyc
+│   │   ├── entities
+│   │   │   ├── addendas
+│   │   │   │   ├── addendas.py
+│   │   │   │   └── __pycache__
+│   │   │   │       └── addendas.cpython-313.pyc
+│   │   │   ├── base_entity.py
+│   │   │   ├── catalogs
+│   │   │   │   ├── business_areas.py
+│   │   │   │   ├── catalogs.py
+│   │   │   │   ├── cat_banking_institutions.py
+│   │   │   │   ├── cat_bank_link.py
+│   │   │   │   ├── cat_catalogo_paises_sat.py
+│   │   │   │   ├── cat_cities.py
+│   │   │   │   ├── cat_claveunidad_sat.py
+│   │   │   │   ├── cat_clave_unidad_subsidiary.py
+│   │   │   │   ├── cat_concept_payment.py
+│   │   │   │   ├── cat_conversion_type.py
+│   │   │   │   ├── cat_countries.py
+│   │   │   │   ├── cat_critical_exception_app.py
+│   │   │   │   ├── cat_customer_address_types.py
+│   │   │   │   ├── cat_daily_exchange_rate.py
+│   │   │   │   ├── cat_documents_type.py
+│   │   │   │   ├── cat_formapago_sat.py
+│   │   │   │   ├── cat_invoice_groups.py
+│   │   │   │   ├── cat_invoice_operation_class.py
+│   │   │   │   ├── cat_invoices_outer_id.py
+│   │   │   │   ├── cat_invoice_subcategories.py
+│   │   │   │   ├── cat_invoicing_types.py
+│   │   │   │   ├── cat_meses_sat.py
+│   │   │   │   ├── cat_metodopago_sat.py
+│   │   │   │   ├── cat_moneda_sat.py
+│   │   │   │   ├── cat_motivocancelacion_sat.py
+│   │   │   │   ├── cat_municipalities.py
+│   │   │   │   ├── cat_neighborhoods.py
+│   │   │   │   ├── cat_object.py
+│   │   │   │   ├── Cat_other_incomes_type.py
+│   │   │   │   ├── cat_payment_invoice.py
+│   │   │   │   ├── cat_payment_methods.py
+│   │   │   │   ├── cat_periodicidad_sat.py
+│   │   │   │   ├── cat_productos_servicios_sat.py
+│   │   │   │   ├── cat_reasons_cancellation.py
+│   │   │   │   ├── cat_regimenfiscal_sat.py
+│   │   │   │   ├── cat_regimenfiscal_usocfdi_sat.py
+│   │   │   │   ├── cat_regions.py
+│   │   │   │   ├── cat_sansa_airplanes.py
+│   │   │   │   ├── cat_sansa_destinities.py
+│   │   │   │   ├── cat_sansa_passengers.py
+│   │   │   │   ├── cat_sansa_rates.py
+│   │   │   │   ├── cat_sansa_tripulations.py
+│   │   │   │   ├── cat_series.py
+│   │   │   │   ├── cat_states.py
+│   │   │   │   ├── cat_status.py
+│   │   │   │   ├── cat_taxes.py
+│   │   │   │   ├── cat_tax_identification.py
+│   │   │   │   ├── cat_tiporelacion_sat.py
+│   │   │   │   ├── cat_type_tax.py
+│   │   │   │   ├── cat_usocfdi_sat.py
+│   │   │   │   ├── cat_weeks.py
+│   │   │   │   ├── cat_zips.py
+│   │   │   │   ├── object_status.py
+│   │   │   │   ├── __pycache__
+│   │   │   │   │   ├── business_areas.cpython-313.pyc
+│   │   │   │   │   ├── catalogs.cpython-313.pyc
+│   │   │   │   │   ├── cat_banking_institutions.cpython-313.pyc
+│   │   │   │   │   ├── cat_bank_link.cpython-313.pyc
+│   │   │   │   │   ├── cat_catalogo_paises_sat.cpython-313.pyc
+│   │   │   │   │   ├── cat_cities.cpython-313.pyc
+│   │   │   │   │   ├── cat_claveunidad_sat.cpython-313.pyc
+│   │   │   │   │   ├── cat_clave_unidad_subsidiary.cpython-313.pyc
+│   │   │   │   │   ├── cat_concept_payment.cpython-313.pyc
+│   │   │   │   │   ├── cat_conversion_type.cpython-313.pyc
+│   │   │   │   │   ├── cat_countries.cpython-313.pyc
+│   │   │   │   │   ├── cat_critical_exception_app.cpython-313.pyc
+│   │   │   │   │   ├── cat_daily_exchange_rate.cpython-313.pyc
+│   │   │   │   │   ├── cat_documents_type.cpython-313.pyc
+│   │   │   │   │   ├── cat_formapago_sat.cpython-313.pyc
+│   │   │   │   │   ├── cat_invoice_operation_class.cpython-313.pyc
+│   │   │   │   │   ├── cat_invoices_outer_id.cpython-313.pyc
+│   │   │   │   │   ├── cat_invoice_subcategories.cpython-313.pyc
+│   │   │   │   │   ├── cat_invoicing_types.cpython-313.pyc
+│   │   │   │   │   ├── cat_meses_sat.cpython-313.pyc
+│   │   │   │   │   ├── cat_metodopago_sat.cpython-313.pyc
+│   │   │   │   │   ├── cat_moneda_sat.cpython-313.pyc
+│   │   │   │   │   ├── cat_motivocancelacion_sat.cpython-313.pyc
+│   │   │   │   │   ├── cat_municipalities.cpython-313.pyc
+│   │   │   │   │   ├── cat_neighborhoods.cpython-313.pyc
+│   │   │   │   │   ├── cat_object.cpython-313.pyc
+│   │   │   │   │   ├── Cat_other_incomes_type.cpython-313.pyc
+│   │   │   │   │   ├── cat_payment_invoice.cpython-313.pyc
+│   │   │   │   │   ├── cat_periodicidad_sat.cpython-313.pyc
+│   │   │   │   │   ├── cat_productos_servicios_sat.cpython-313.pyc
+│   │   │   │   │   ├── cat_reasons_cancellation.cpython-313.pyc
+│   │   │   │   │   ├── cat_regimenfiscal_sat.cpython-313.pyc
+│   │   │   │   │   ├── cat_regimenfiscal_usocfdi_sat.cpython-313.pyc
+│   │   │   │   │   ├── cat_regions.cpython-313.pyc
+│   │   │   │   │   ├── cat_sansa_airplanes.cpython-313.pyc
+│   │   │   │   │   ├── cat_sansa_destinities.cpython-313.pyc
+│   │   │   │   │   ├── cat_sansa_passengers.cpython-313.pyc
+│   │   │   │   │   ├── cat_sansa_rates.cpython-313.pyc
+│   │   │   │   │   ├── cat_sansa_tripulations.cpython-313.pyc
+│   │   │   │   │   ├── cat_series.cpython-313.pyc
+│   │   │   │   │   ├── cat_states.cpython-313.pyc
+│   │   │   │   │   ├── cat_status.cpython-313.pyc
+│   │   │   │   │   ├── cat_taxes.cpython-313.pyc
+│   │   │   │   │   ├── cat_tax_identification.cpython-313.pyc
+│   │   │   │   │   ├── cat_tiporelacion_sat.cpython-313.pyc
+│   │   │   │   │   ├── cat_type_tax.cpython-313.pyc
+│   │   │   │   │   ├── cat_usocfdi_sat.cpython-313.pyc
+│   │   │   │   │   ├── cat_weeks.cpython-313.pyc
+│   │   │   │   │   ├── cat_zips.cpython-313.pyc
+│   │   │   │   │   ├── object_status.cpython-313.pyc
+│   │   │   │   │   ├── subjects.cpython-313.pyc
+│   │   │   │   │   ├── subject_subsidiary_documents.cpython-313.pyc
+│   │   │   │   │   ├── subsidiary_companies.cpython-313.pyc
+│   │   │   │   │   ├── Subsidiary_formapago.cpython-313.pyc
+│   │   │   │   │   ├── Subsidiary_metodopago.cpython-313.pyc
+│   │   │   │   │   ├── Subsidiary_motivocancelacion.cpython-313.pyc
+│   │   │   │   │   └── subsidiary_taxes.cpython-313.pyc
+│   │   │   │   ├── subjects.py
+│   │   │   │   ├── subject_subsidiary_documents.py
+│   │   │   │   ├── subsidiary_companies.py
+│   │   │   │   ├── Subsidiary_formapago.py
+│   │   │   │   ├── Subsidiary_metodopago.py
+│   │   │   │   ├── Subsidiary_motivocancelacion.py
+│   │   │   │   └── subsidiary_taxes.py
+│   │   │   ├── companies
+│   │   │   │   ├── company.py
+│   │   │   │   ├── products.py
+│   │   │   │   ├── __pycache__
+│   │   │   │   │   ├── company.cpython-313.pyc
+│   │   │   │   │   ├── products.cpython-313.pyc
+│   │   │   │   │   └── subsidiary.cpython-313.pyc
+│   │   │   │   └── subsidiary.py
+│   │   │   ├── contracts
+│   │   │   │   ├── balances_contracts.py
+│   │   │   │   ├── cat_contract_types.py
+│   │   │   │   ├── cat_investment_contract_types.py
+│   │   │   │   ├── contracts_invoice.py
+│   │   │   │   ├── contracts.py
+│   │   │   │   └── __pycache__
+│   │   │   │       ├── balances_contracts.cpython-313.pyc
+│   │   │   │       ├── contracts.cpython-313.pyc
+│   │   │   │       └── contracts_invoice.cpython-313.pyc
+│   │   │   ├── credit
+│   │   │   │   ├── credit.py
+│   │   │   │   ├── __pycache__
+│   │   │   │   │   ├── credit.cpython-313.pyc
+│   │   │   │   │   └── tiporelacion_document_type.cpython-313.pyc
+│   │   │   │   └── tiporelacion_document_type.py
+│   │   │   ├── customers
+│   │   │   │   ├── customer_address_integration_preference.py
+│   │   │   │   ├── customer_address_integration.py
+│   │   │   │   ├── customer_address_preference.py
+│   │   │   │   ├── customer_address.py
+│   │   │   │   ├── customer_name_regimenfiscal.py
+│   │   │   │   ├── customer_names_integration_preference.py
+│   │   │   │   ├── customer_names_integration.py
+│   │   │   │   ├── customer_names_preference.py
+│   │   │   │   ├── customer_names.py
+│   │   │   │   ├── customers_integration.py
+│   │   │   │   ├── customers.py
+│   │   │   │   ├── customer_types.py
+│   │   │   │   ├── __pycache__
+│   │   │   │   │   ├── customer_address.cpython-313.pyc
+│   │   │   │   │   ├── customer_address_integration.cpython-313.pyc
+│   │   │   │   │   ├── customer_address_integration_preference.cpython-313.pyc
+│   │   │   │   │   ├── customer_address_preference.cpython-313.pyc
+│   │   │   │   │   ├── customer_name_regimenfiscal.cpython-313.pyc
+│   │   │   │   │   ├── customer_names.cpython-313.pyc
+│   │   │   │   │   ├── customer_names_integration.cpython-313.pyc
+│   │   │   │   │   ├── customer_names_integration_preference.cpython-313.pyc
+│   │   │   │   │   ├── customer_names_preference.cpython-313.pyc
+│   │   │   │   │   ├── customers.cpython-313.pyc
+│   │   │   │   │   ├── customers_integration.cpython-313.pyc
+│   │   │   │   │   └── shared_customers.cpython-313.pyc
+│   │   │   │   ├── shared_customers_integration.py
+│   │   │   │   └── shared_customers.py
+│   │   │   ├── electronic_postmark
+│   │   │   │   ├── electronic_postmark_entities.py
+│   │   │   │   └── __pycache__
+│   │   │   │       └── electronic_postmark_entities.cpython-313.pyc
+│   │   │   ├── filter.py
+│   │   │   ├── integration
+│   │   │   │   ├── payment_receipt.py
+│   │   │   │   └── __pycache__
+│   │   │   │       └── payment_receipt.cpython-313.pyc
+│   │   │   ├── invoice
+│   │   │   │   ├── billing_policy_setup.py
+│   │   │   │   ├── contract_invoice.py
+│   │   │   │   ├── electronic_postmark.py
+│   │   │   │   ├── flat_fee.py
+│   │   │   │   ├── flight_plan.py
+│   │   │   │   ├── general_public.py
+│   │   │   │   ├── invoice_classification.py
+│   │   │   │   ├── invoice_cuenta_terceros.py
+│   │   │   │   ├── invoice_details.py
+│   │   │   │   ├── invoice_externals.py
+│   │   │   │   ├── invoice_fix_data.py
+│   │   │   │   ├── invoice_request.py
+│   │   │   │   ├── invoices_batch_detail.py
+│   │   │   │   ├── invoices_batch.py
+│   │   │   │   ├── invoices.py
+│   │   │   │   ├── not_air_sales.py
+│   │   │   │   ├── other_income.py
+│   │   │   │   ├── __pycache__
+│   │   │   │   │   ├── billing_policy_setup.cpython-313.pyc
+│   │   │   │   │   ├── contract_invoice.cpython-313.pyc
+│   │   │   │   │   ├── electronic_postmark.cpython-313.pyc
+│   │   │   │   │   ├── flat_fee.cpython-313.pyc
+│   │   │   │   │   ├── flight_plan.cpython-313.pyc
+│   │   │   │   │   ├── general_public.cpython-313.pyc
+│   │   │   │   │   ├── invoice_classification.cpython-313.pyc
+│   │   │   │   │   ├── invoice_cuenta_terceros.cpython-313.pyc
+│   │   │   │   │   ├── invoice_details.cpython-313.pyc
+│   │   │   │   │   ├── invoice_fix_data.cpython-313.pyc
+│   │   │   │   │   ├── invoice_request.cpython-313.pyc
+│   │   │   │   │   ├── invoices_batch.cpython-313.pyc
+│   │   │   │   │   ├── invoices.cpython-313.pyc
+│   │   │   │   │   ├── not_air_sales.cpython-313.pyc
+│   │   │   │   │   ├── other_income.cpython-313.pyc
+│   │   │   │   │   ├── receivable_classes.cpython-313.pyc
+│   │   │   │   │   └── subsidiary_invoice_types.cpython-313.pyc
+│   │   │   │   ├── receivable_classes.py
+│   │   │   │   └── subsidiary_invoice_types.py
+│   │   │   ├── models.py
+│   │   │   ├── multi_pac
+│   │   │   │   ├── __pycache__
+│   │   │   │   │   ├── xml_set.cpython-313.pyc
+│   │   │   │   │   └── xml_set_credit_notes.cpython-313.pyc
+│   │   │   │   ├── xml_set_credit_notes.py
+│   │   │   │   └── xml_set.py
+│   │   │   ├── notification
+│   │   │   │   ├── accounts.py
+│   │   │   │   ├── notification_config_account.py
+│   │   │   │   ├── notification_config_content.py
+│   │   │   │   ├── notification_configurations.py
+│   │   │   │   ├── notification_event.py
+│   │   │   │   ├── __pycache__
+│   │   │   │   │   ├── accounts.cpython-313.pyc
+│   │   │   │   │   ├── notification_config_account.cpython-313.pyc
+│   │   │   │   │   ├── notification_configurations.cpython-313.pyc
+│   │   │   │   │   ├── notification_event.cpython-313.pyc
+│   │   │   │   │   └── template_contents.cpython-313.pyc
+│   │   │   │   └── template_contents.py
+│   │   │   ├── orders
+│   │   │   │   ├── order_detail.py
+│   │   │   │   ├── order.py
+│   │   │   │   ├── orders.py
+│   │   │   │   └── __pycache__
+│   │   │   │       ├── order.cpython-313.pyc
+│   │   │   │       ├── order_detail.cpython-313.pyc
+│   │   │   │       └── orders.cpython-313.pyc
+│   │   │   ├── other_income
+│   │   │   │   ├── other_income_invoices.py
+│   │   │   │   ├── other_incomes_details.py
+│   │   │   │   ├── other_incomes.py
+│   │   │   │   └── __pycache__
+│   │   │   │       ├── other_income_invoices.cpython-313.pyc
+│   │   │   │       ├── other_incomes.cpython-313.pyc
+│   │   │   │       └── other_incomes_details.cpython-313.pyc
+│   │   │   ├── payments
+│   │   │   │   ├── bank_deposit.py
+│   │   │   │   ├── payment_bank_deposit.py
+│   │   │   │   ├── payment_identified.py
+│   │   │   │   ├── payment_record_invoice.py
+│   │   │   │   ├── payment_record.py
+│   │   │   │   ├── payments.py
+│   │   │   │   ├── payment_supplement_complement.py
+│   │   │   │   ├── payment_supplement_data_banking.py
+│   │   │   │   ├── payment_supplement_docto_rel.py
+│   │   │   │   ├── payment_supplement_fixed_data.py
+│   │   │   │   ├── payment_supplement_group.py
+│   │   │   │   ├── payment_supplement.py
+│   │   │   │   ├── payment_supplement_taxes.py
+│   │   │   │   ├── payment_supplement_total_taxes.py
+│   │   │   │   └── __pycache__
+│   │   │   │       ├── bank_deposit.cpython-313.pyc
+│   │   │   │       ├── payment_bank_deposit.cpython-313.pyc
+│   │   │   │       ├── payment_identified.cpython-313.pyc
+│   │   │   │       ├── payment_record.cpython-313.pyc
+│   │   │   │       ├── payment_record_invoice.cpython-313.pyc
+│   │   │   │       ├── payments.cpython-313.pyc
+│   │   │   │       ├── payment_supplement_complement.cpython-313.pyc
+│   │   │   │       ├── payment_supplement.cpython-313.pyc
+│   │   │   │       ├── payment_supplement_data_banking.cpython-313.pyc
+│   │   │   │       ├── payment_supplement_docto_rel.cpython-313.pyc
+│   │   │   │       ├── payment_supplement_fixed_data.cpython-313.pyc
+│   │   │   │       ├── payment_supplement_group.cpython-313.pyc
+│   │   │   │       ├── payment_supplement_taxes.cpython-313.pyc
+│   │   │   │       └── payment_supplement_total_taxes.cpython-313.pyc
+│   │   │   ├── promissory_note
+│   │   │   │   ├── invoice_promissory_note.py
+│   │   │   │   ├── promissory_notes.py
+│   │   │   │   ├── promissory_notes_types.py
+│   │   │   │   └── __pycache__
+│   │   │   │       ├── invoice_promissory_note.cpython-313.pyc
+│   │   │   │       ├── promissory_notes.cpython-313.pyc
+│   │   │   │       └── promissory_notes_types.cpython-313.pyc
+│   │   │   ├── __pycache__
+│   │   │   │   ├── base_entity.cpython-313.pyc
+│   │   │   │   ├── filter.cpython-313.pyc
+│   │   │   │   └── models.cpython-313.pyc
+│   │   │   └── subsidiaries
+│   │   │       ├── __pycache__
+│   │   │       │   └── subsidiary.cpython-313.pyc
+│   │   │       └── subsidiary.py
+│   │   ├── entities2
+│   │   │   ├── base_class
+│   │   │   │   ├── base_class.py
+│   │   │   │   └── __pycache__
+│   │   │   │       └── base_class.cpython-313.pyc
+│   │   │   ├── Invoices
+│   │   │   │   ├── AddendasEntity.py
+│   │   │   │   ├── CFDIRelationshipEntity.py
+│   │   │   │   ├── ContractInvoiceEntity.py
+│   │   │   │   ├── ElectronicPostmarkEntity.py
+│   │   │   │   ├── FlatFeeInvoicesEntity.py
+│   │   │   │   ├── FlightPlanEntity.py
+│   │   │   │   ├── GeneralPublicEntity.py
+│   │   │   │   ├── InvoiceBatchDetailEntity.py
+│   │   │   │   ├── InvoiceBatchEntity.py
+│   │   │   │   ├── InvoiceClassificationEntity.py
+│   │   │   │   ├── InvoiceCuentaTercerosEntity.py
+│   │   │   │   ├── InvoiceDetailsEntity.py
+│   │   │   │   ├── InvoiceEntity.py
+│   │   │   │   ├── InvoiceFixedDataEntity.py
+│   │   │   │   ├── OtherIncomesEntity.py
+│   │   │   │   ├── __pycache__
+│   │   │   │   │   ├── AddendasEntity.cpython-313.pyc
+│   │   │   │   │   ├── CFDIRelationshipEntity.cpython-313.pyc
+│   │   │   │   │   ├── ContractInvoiceEntity.cpython-313.pyc
+│   │   │   │   │   ├── ElectronicPostmarkEntity.cpython-313.pyc
+│   │   │   │   │   ├── FlatFeeInvoicesEntity.cpython-313.pyc
+│   │   │   │   │   ├── FlightPlanEntity.cpython-313.pyc
+│   │   │   │   │   ├── GeneralPublicEntity.cpython-313.pyc
+│   │   │   │   │   ├── InvoiceClassificationEntity.cpython-313.pyc
+│   │   │   │   │   ├── InvoiceCuentaTercerosEntity.cpython-313.pyc
+│   │   │   │   │   ├── InvoiceDetailsEntity.cpython-313.pyc
+│   │   │   │   │   ├── InvoiceEntity.cpython-313.pyc
+│   │   │   │   │   ├── InvoiceFixedDataEntity.cpython-313.pyc
+│   │   │   │   │   ├── OtherIncomesEntity.cpython-313.pyc
+│   │   │   │   │   └── XmlEntity.cpython-313.pyc
+│   │   │   │   └── XmlEntity.py
+│   │   │   ├── output
+│   │   │   │   └── invoices
+│   │   │   │       └── output_accounting.py
+│   │   │   └── strategies
+│   │   │       ├── interfaces
+│   │   │       │   ├── IContractStrategy.py
+│   │   │       │   ├── ITaxeableBaseStrategy.py
+│   │   │       │   ├── ITaxStrategy.py
+│   │   │       │   ├── ITotalTrasladadoStrategy.py
+│   │   │       │   ├── IWithholdingTaxStrategy.py
+│   │   │       │   └── __pycache__
+│   │   │       │       ├── IContractStrategy.cpython-313.pyc
+│   │   │       │       ├── ITaxeableBaseStrategy.cpython-313.pyc
+│   │   │       │       ├── ITaxStrategy.cpython-313.pyc
+│   │   │       │       ├── ITotalTrasladadoStrategy.cpython-313.pyc
+│   │   │       │       └── IWithholdingTaxStrategy.cpython-313.pyc
+│   │   │       └── taxes
+│   │   │           ├── ContractAmountCalculationStrategy.py
+│   │   │           ├── IEPSStrategy.py
+│   │   │           ├── ImporteTrasladadoStrategy.py
+│   │   │           ├── IVAStrategy.py
+│   │   │           ├── LocalWithheldTaxStrategy.py
+│   │   │           ├── __pycache__
+│   │   │           │   ├── ContractAmountCalculationStrategy.cpython-313.pyc
+│   │   │           │   ├── IEPSStrategy.cpython-313.pyc
+│   │   │           │   ├── ImporteTrasladadoStrategy.cpython-313.pyc
+│   │   │           │   ├── IVAStrategy.cpython-313.pyc
+│   │   │           │   ├── LocalWithheldTaxStrategy.cpython-313.pyc
+│   │   │           │   ├── TaxeableBaseStrategy.cpython-313.pyc
+│   │   │           │   ├── TotalAmountStrategy.cpython-313.pyc
+│   │   │           │   ├── TotalTrasladadoStrategyStrategy.cpython-313.pyc
+│   │   │           │   ├── WithheldVATStrategy.cpython-313.pyc
+│   │   │           │   └── WithholdingTaxStrategy.cpython-313.pyc
+│   │   │           ├── RetainedTaxStrategy.py
+│   │   │           ├── TaxeableBaseStrategy.py
+│   │   │           ├── TotalAmountStrategy.py
+│   │   │           ├── TotalTrasladadoStrategyStrategy.py
+│   │   │           ├── WithheldVATStrategy.py
+│   │   │           └── WithholdingTaxStrategy.py
+│   │   ├── entity_config.py
+│   │   ├── exceptions
+│   │   │   ├── base_exception.py
+│   │   │   ├── invalid_parameter.py
+│   │   │   └── __pycache__
+│   │   │       ├── base_exception.cpython-313.pyc
+│   │   │       └── invalid_parameter.cpython-313.pyc
+│   │   ├── factory
+│   │   │   ├── catalog_generic
+│   │   │   │   ├── FilterStrategyFactory.py
+│   │   │   │   └── __pycache__
+│   │   │   │       └── FilterStrategyFactory.cpython-313.pyc
+│   │   │   └── TaxStrategyFactory.py
+│   │   ├── __init__.py
+│   │   ├── ports
+│   │   │   └── repositories
+│   │   │       ├── contract_repository_port.py
+│   │   │       └── invoice_repository_port.py
+│   │   ├── __pycache__
+│   │   │   ├── entity_config.cpython-313.pyc
+│   │   │   └── __init__.cpython-313.pyc
+│   │   ├── repositories
+│   │   │   ├── addendas
+│   │   │   │   ├── addendas.py
+│   │   │   │   └── __pycache__
+│   │   │   │       └── addendas.cpython-313.pyc
+│   │   │   ├── base_repository.py
+│   │   │   ├── business_areas
+│   │   │   │   ├── business_areas_repository.py
+│   │   │   │   └── __pycache__
+│   │   │   │       └── business_areas_repository.cpython-313.pyc
+│   │   │   ├── catalogs
+│   │   │   │   ├── catalogs_repository.py
+│   │   │   │   ├── cat_cities.py
+│   │   │   │   ├── cat_claveunidad_sat_repository.py
+│   │   │   │   ├── cat_concept_payment_repository.py
+│   │   │   │   ├── cat_conversion_type_repository.py
+│   │   │   │   ├── cat_countries.py
+│   │   │   │   ├── cat_critical_exception_app.py
+│   │   │   │   ├── cat_formapago_sat_repository.py
+│   │   │   │   ├── cat_invoice_operation_class_repository.py
+│   │   │   │   ├── cat_invoice_subcategories_repository.py
+│   │   │   │   ├── cat_invoicetype_repository.py
+│   │   │   │   ├── cat_metodopago_sat_repository.py
+│   │   │   │   ├── cat_motivocancelacion_repository.py
+│   │   │   │   ├── cat_motivocancelacion_sat_repository.py
+│   │   │   │   ├── cat_municipalities.py
+│   │   │   │   ├── cat_neighborhoods.py
+│   │   │   │   ├── cat_object.py
+│   │   │   │   ├── cat_reasons_cancellation.py
+│   │   │   │   ├── cat_regimenfiscal_sat_repository.py
+│   │   │   │   ├── cat_regions.py
+│   │   │   │   ├── cat_sansa_airplanes_repository.py
+│   │   │   │   ├── cat_sansa_rates_repository.py
+│   │   │   │   ├── cat_series_repository.py
+│   │   │   │   ├── cat_states.py
+│   │   │   │   ├── cat_status.py
+│   │   │   │   ├── cat_tax_repository.py
+│   │   │   │   ├── cat_usocfdi_filter_tax_regime.py
+│   │   │   │   ├── cat_weeks_repository.py
+│   │   │   │   ├── cat_zips.py
+│   │   │   │   ├── object_status.py
+│   │   │   │   ├── __pycache__
+│   │   │   │   │   ├── catalogs_repository.cpython-313.pyc
+│   │   │   │   │   ├── cat_cities.cpython-313.pyc
+│   │   │   │   │   ├── cat_claveunidad_sat_repository.cpython-313.pyc
+│   │   │   │   │   ├── cat_concept_payment_repository.cpython-313.pyc
+│   │   │   │   │   ├── cat_conversion_type_repository.cpython-313.pyc
+│   │   │   │   │   ├── cat_countries.cpython-313.pyc
+│   │   │   │   │   ├── cat_critical_exception_app.cpython-313.pyc
+│   │   │   │   │   ├── cat_formapago_sat_repository.cpython-313.pyc
+│   │   │   │   │   ├── cat_invoice_operation_class_repository.cpython-313.pyc
+│   │   │   │   │   ├── cat_invoice_subcategories_repository.cpython-313.pyc
+│   │   │   │   │   ├── cat_invoicetype_repository.cpython-313.pyc
+│   │   │   │   │   ├── cat_metodopago_sat_repository.cpython-313.pyc
+│   │   │   │   │   ├── cat_motivocancelacion_repository.cpython-313.pyc
+│   │   │   │   │   ├── cat_motivocancelacion_sat_repository.cpython-313.pyc
+│   │   │   │   │   ├── cat_municipalities.cpython-313.pyc
+│   │   │   │   │   ├── cat_neighborhoods.cpython-313.pyc
+│   │   │   │   │   ├── cat_object.cpython-313.pyc
+│   │   │   │   │   ├── cat_reasons_cancellation.cpython-313.pyc
+│   │   │   │   │   ├── cat_regimenfiscal_sat_repository.cpython-313.pyc
+│   │   │   │   │   ├── cat_regions.cpython-313.pyc
+│   │   │   │   │   ├── cat_sansa_airplanes_repository.cpython-313.pyc
+│   │   │   │   │   ├── cat_sansa_rates_repository.cpython-313.pyc
+│   │   │   │   │   ├── cat_series_repository.cpython-313.pyc
+│   │   │   │   │   ├── cat_states.cpython-313.pyc
+│   │   │   │   │   ├── cat_status.cpython-313.pyc
+│   │   │   │   │   ├── cat_tax_repository.cpython-313.pyc
+│   │   │   │   │   ├── cat_usocfdi_filter_tax_regime.cpython-313.pyc
+│   │   │   │   │   ├── cat_weeks_repository.cpython-313.pyc
+│   │   │   │   │   ├── cat_zips.cpython-313.pyc
+│   │   │   │   │   └── object_status.cpython-313.pyc
+│   │   │   │   └── subsidiary_invoice_types_repository.py
+│   │   │   ├── cfdis
+│   │   │   │   ├── cfdis.py
+│   │   │   │   └── __pycache__
+│   │   │   │       └── cfdis.cpython-313.pyc
+│   │   │   ├── companies
+│   │   │   │   ├── company.py
+│   │   │   │   ├── product.py
+│   │   │   │   ├── __pycache__
+│   │   │   │   │   ├── company.cpython-313.pyc
+│   │   │   │   │   ├── product.cpython-313.pyc
+│   │   │   │   │   └── subsidiary.cpython-313.pyc
+│   │   │   │   └── subsidiary.py
+│   │   │   ├── Contract
+│   │   │   │   ├── contract.py
+│   │   │   │   ├── contracts_invoice_repository.py
+│   │   │   │   ├── filtered_contract_repository.py
+│   │   │   │   └── __pycache__
+│   │   │   │       ├── contract.cpython-313.pyc
+│   │   │   │       ├── contracts_invoice_repository.cpython-313.pyc
+│   │   │   │       └── filtered_contract_repository.cpython-313.pyc
+│   │   │   ├── credit
+│   │   │   │   ├── credit.py
+│   │   │   │   └── __pycache__
+│   │   │   │       └── credit.cpython-313.pyc
+│   │   │   ├── customer
+│   │   │   │   ├── customer_integration.py
+│   │   │   │   ├── customers.py
+│   │   │   │   └── __pycache__
+│   │   │   │       ├── customer_integration.cpython-313.pyc
+│   │   │   │       └── customers.cpython-313.pyc
+│   │   │   ├── electronic_postmark
+│   │   │   │   ├── electronic_postmark.py
+│   │   │   │   └── __pycache__
+│   │   │   │       └── electronic_postmark.cpython-313.pyc
+│   │   │   ├── external
+│   │   │   │   ├── external_user_customers_repository.py
+│   │   │   │   ├── external_users_repository.py
+│   │   │   │   └── __pycache__
+│   │   │   │       ├── external_user_customers_repository.cpython-313.pyc
+│   │   │   │       └── external_users_repository.cpython-313.pyc
+│   │   │   ├── flat_fees
+│   │   │   │   ├── flat_fee.py
+│   │   │   │   └── __pycache__
+│   │   │   │       └── flat_fee.cpython-313.pyc
+│   │   │   ├── general_public
+│   │   │   │   ├── general_public.py
+│   │   │   │   └── __pycache__
+│   │   │   │       └── general_public.cpython-313.pyc
+│   │   │   ├── GeneralRepository
+│   │   │   │   ├── GeneralRepository.py
+│   │   │   │   └── __pycache__
+│   │   │   │       └── GeneralRepository.cpython-313.pyc
+│   │   │   ├── integration
+│   │   │   │   ├── payment_receipt.py
+│   │   │   │   └── __pycache__
+│   │   │   │       └── payment_receipt.cpython-313.pyc
+│   │   │   ├── invoice
+│   │   │   │   ├── batch_repository.py
+│   │   │   │   ├── cat_invoices_outer_id.py
+│   │   │   │   ├── classification_repository.py
+│   │   │   │   ├── invoice_external_repository.py
+│   │   │   │   ├── invoice_repository.py
+│   │   │   │   ├── invoice_request_repository.py
+│   │   │   │   └── __pycache__
+│   │   │   │       ├── batch_repository.cpython-313.pyc
+│   │   │   │       ├── cat_invoices_outer_id.cpython-313.pyc
+│   │   │   │       ├── classification_repository.cpython-313.pyc
+│   │   │   │       ├── invoice_external_repository.cpython-313.pyc
+│   │   │   │       ├── invoice_repository.cpython-313.pyc
+│   │   │   │       └── invoice_request_repository.cpython-313.pyc
+│   │   │   ├── manager.py
+│   │   │   ├── mongo
+│   │   │   │   ├── mongo_manager.py
+│   │   │   │   ├── mongo_parce_uuid.py
+│   │   │   │   └── __pycache__
+│   │   │   │       ├── mongo_manager.cpython-313.pyc
+│   │   │   │       └── mongo_parce_uuid.cpython-313.pyc
+│   │   │   ├── motivos
+│   │   │   │   ├── __pycache__
+│   │   │   │   │   └── subjects_repository.cpython-313.pyc
+│   │   │   │   └── subjects_repository.py
+│   │   │   ├── not_air_sales
+│   │   │   │   ├── not_air_sales.py
+│   │   │   │   └── __pycache__
+│   │   │   │       └── not_air_sales.cpython-313.pyc
+│   │   │   ├── orders
+│   │   │   │   ├── orders.py
+│   │   │   │   └── __pycache__
+│   │   │   │       └── orders.cpython-313.pyc
+│   │   │   ├── payments
+│   │   │   │   ├── payment_bank_deposit.py
+│   │   │   │   ├── payment_record_external_repository.py
+│   │   │   │   ├── payment_record_invoice_external_repository.py
+│   │   │   │   ├── payment_record_invoice.py
+│   │   │   │   ├── payment_record.py
+│   │   │   │   ├── payment_record_repository.py
+│   │   │   │   ├── payments.py
+│   │   │   │   ├── payment_transfer.py
+│   │   │   │   └── __pycache__
+│   │   │   │       ├── payment_bank_deposit.cpython-313.pyc
+│   │   │   │       ├── payment_record.cpython-313.pyc
+│   │   │   │       ├── payment_record_external_repository.cpython-313.pyc
+│   │   │   │       ├── payment_record_invoice.cpython-313.pyc
+│   │   │   │       ├── payment_record_invoice_external_repository.cpython-313.pyc
+│   │   │   │       ├── payments.cpython-313.pyc
+│   │   │   │       └── payment_transfer.cpython-313.pyc
+│   │   │   ├── payment_supplement
+│   │   │   │   ├── payment_supplement.py
+│   │   │   │   ├── __pycache__
+│   │   │   │   │   ├── payment_supplement.cpython-313.pyc
+│   │   │   │   │   └── utils.cpython-313.pyc
+│   │   │   │   └── utils.py
+│   │   │   ├── promissory_note
+│   │   │   │   ├── promissorynotes_repository.py
+│   │   │   │   └── __pycache__
+│   │   │   │       └── promissorynotes_repository.cpython-313.pyc
+│   │   │   ├── __pycache__
+│   │   │   │   ├── base_repository.cpython-313.pyc
+│   │   │   │   └── SearchableRepository.cpython-313.pyc
+│   │   │   └── SearchableRepository.py
+│   │   ├── strategies
+│   │   │   ├── catalog_generic
+│   │   │   │   ├── catalog_generic_strategy.py
+│   │   │   │   └── __pycache__
+│   │   │   │       └── catalog_generic_strategy.cpython-313.pyc
+│   │   │   ├── catalogs
+│   │   │   │   ├── cat_claveunidad_sat_strategy.py
+│   │   │   │   ├── cat_formapago_sat_strategy.py
+│   │   │   │   ├── cat_invoice_sub_types_strategy.py
+│   │   │   │   ├── cat_invoicetype_strategy.py
+│   │   │   │   ├── cat_metodopago_sat_strategy.py
+│   │   │   │   ├── cat_moneda_sat_strategy.py
+│   │   │   │   ├── cat_motivocancelacion_strategy.py
+│   │   │   │   ├── cat_regimenfiscal_sat_credit_notes_strategy.py
+│   │   │   │   ├── cat_regimenfiscal_sat_strategy.py
+│   │   │   │   ├── cat_sansa_airplanes_strategy.py
+│   │   │   │   ├── cat_sansa_rates_strategy.py
+│   │   │   │   ├── cat_series_stratergy.py
+│   │   │   │   ├── cat_taxes_strategy.py
+│   │   │   │   ├── cat_type_taxes_strategy.py
+│   │   │   │   ├── companies_stratergy.py
+│   │   │   │   ├── contracts_strategy.py
+│   │   │   │   ├── object_status_join_strategy.py
+│   │   │   │   └── __pycache__
+│   │   │   │       ├── cat_claveunidad_sat_strategy.cpython-313.pyc
+│   │   │   │       ├── cat_formapago_sat_strategy.cpython-313.pyc
+│   │   │   │       ├── cat_invoice_sub_types_strategy.cpython-313.pyc
+│   │   │   │       ├── cat_invoicetype_strategy.cpython-313.pyc
+│   │   │   │       ├── cat_metodopago_sat_strategy.cpython-313.pyc
+│   │   │   │       ├── cat_moneda_sat_strategy.cpython-313.pyc
+│   │   │   │       ├── cat_motivocancelacion_strategy.cpython-313.pyc
+│   │   │   │       ├── cat_regimenfiscal_sat_strategy.cpython-313.pyc
+│   │   │   │       ├── cat_sansa_airplanes_strategy.cpython-313.pyc
+│   │   │   │       ├── cat_sansa_rates_strategy.cpython-313.pyc
+│   │   │   │       ├── cat_taxes_strategy.cpython-313.pyc
+│   │   │   │       ├── cat_type_taxes_strategy.cpython-313.pyc
+│   │   │   │       └── object_status_join_strategy.cpython-313.pyc
+│   │   │   ├── credit_note_strategy.py
+│   │   │   ├── fixed_data_strategy.py
+│   │   │   ├── invoice_strategy.py
+│   │   │   ├── __pycache__
+│   │   │   │   ├── credit_note_strategy.cpython-313.pyc
+│   │   │   │   ├── invoice_strategy.cpython-313.pyc
+│   │   │   │   └── query_strategy.cpython-313.pyc
+│   │   │   └── query_strategy.py
+│   │   ├── utils
+│   │   │   ├── batch_billing
+│   │   │   │   ├── build_invoice
+│   │   │   │   │   ├── build_with_id_invoices.py
+│   │   │   │   │   ├── normalize_builder_invoice.py
+│   │   │   │   │   └── __pycache__
+│   │   │   │   │       └── normalize_builder_invoice.cpython-313.pyc
+│   │   │   │   ├── config
+│   │   │   │   │   └── validations.yaml
+│   │   │   │   ├── extract
+│   │   │   │   │   ├── extract_info2.py
+│   │   │   │   │   ├── extract_info.py
+│   │   │   │   │   ├── get_validator.py
+│   │   │   │   │   ├── __pycache__
+│   │   │   │   │   │   ├── extract_info.cpython-313.pyc
+│   │   │   │   │   │   ├── get_validator.cpython-313.pyc
+│   │   │   │   │   │   └── validation_config.cpython-313.pyc
+│   │   │   │   │   └── validation_config.py
+│   │   │   │   ├── services
+│   │   │   │   │   ├── __init__.py
+│   │   │   │   │   ├── invoice_processing_facade.py
+│   │   │   │   │   └── invoice_validation_builder.py
+│   │   │   │   └── validation_strategies
+│   │   │   │       ├── abstract_strategy.py
+│   │   │   │       ├── __init__.py
+│   │   │   │       ├── product_service_validation.py
+│   │   │   │       └── tax_number_validation.py
+│   │   │   ├── build_invoice_data.py
+│   │   │   ├── build_invoice.py
+│   │   │   ├── business_constants.py
+│   │   │   ├── constants.py
+│   │   │   ├── consults.py
+│   │   │   ├── data_sanitization_utils.py
+│   │   │   ├── enums.py
+│   │   │   ├── external_users.py
+│   │   │   ├── filtersOperation.py
+│   │   │   ├── flags.py
+│   │   │   ├── formatted_folio.py
+│   │   │   ├── get_zip_code.py
+│   │   │   ├── __init__.py
+│   │   │   ├── invoice_request_utils.py
+│   │   │   ├── object_as_dict.py
+│   │   │   ├── paginate.py
+│   │   │   ├── payload.py
+│   │   │   ├── payment_helpers.py
+│   │   │   ├── __pycache__
+│   │   │   │   ├── build_invoice.cpython-313.pyc
+│   │   │   │   ├── business_constants.cpython-313.pyc
+│   │   │   │   ├── constants.cpython-313.pyc
+│   │   │   │   ├── consults.cpython-313.pyc
+│   │   │   │   ├── data_sanitization_utils.cpython-313.pyc
+│   │   │   │   ├── enums.cpython-313.pyc
+│   │   │   │   ├── flags.cpython-313.pyc
+│   │   │   │   ├── formatted_folio.cpython-313.pyc
+│   │   │   │   ├── get_zip_code.cpython-313.pyc
+│   │   │   │   ├── __init__.cpython-313.pyc
+│   │   │   │   ├── invoice_request_utils.cpython-313.pyc
+│   │   │   │   ├── paginate.cpython-313.pyc
+│   │   │   │   ├── payload.cpython-313.pyc
+│   │   │   │   ├── payment_helpers.cpython-313.pyc
+│   │   │   │   ├── query_builder.cpython-313.pyc
+│   │   │   │   ├── replace_to_str.cpython-313.pyc
+│   │   │   │   ├── requests.cpython-313.pyc
+│   │   │   │   ├── response_message.cpython-313.pyc
+│   │   │   │   ├── responses.cpython-313.pyc
+│   │   │   │   ├── rounder.cpython-313.pyc
+│   │   │   │   ├── serialization.cpython-313.pyc
+│   │   │   │   ├── status_enums.cpython-313.pyc
+│   │   │   │   ├── status_proxy.cpython-313.pyc
+│   │   │   │   ├── validate_json.cpython-313.pyc
+│   │   │   │   ├── validation_batch.cpython-313.pyc
+│   │   │   │   ├── validation_data.cpython-313.pyc
+│   │   │   │   └── validations_requests.cpython-313.pyc
+│   │   │   ├── query_builder.py
+│   │   │   ├── replace_to_str.py
+│   │   │   ├── requests.py
+│   │   │   ├── response_message.py
+│   │   │   ├── responses.py
+│   │   │   ├── rounder.py
+│   │   │   ├── serialization.py
+│   │   │   ├── status_enums.py
+│   │   │   ├── status_proxy.py
+│   │   │   ├── validate_json.py
+│   │   │   ├── validation_batch.py
+│   │   │   ├── validation_data.py
+│   │   │   ├── validations_requests.py
+│   │   │   └── validatium
+│   │   │       └── src
+│   │   │           ├── factory.py
+│   │   │           ├── handle_flag.py
+│   │   │           ├── __init__.py
+│   │   │           ├── loader.py
+│   │   │           ├── __pycache__
+│   │   │           │   ├── factory.cpython-313.pyc
+│   │   │           │   ├── handle_flag.cpython-313.pyc
+│   │   │           │   ├── __init__.cpython-313.pyc
+│   │   │           │   ├── loader.cpython-313.pyc
+│   │   │           │   └── validator.cpython-313.pyc
+│   │   │           ├── redis.py
+│   │   │           └── validator.py
+│   │   └── validators
+│   │       ├── contract_validator.py
+│   │       ├── __pycache__
+│   │       │   ├── contract_validator.cpython-313.pyc
+│   │       │   └── xml_validator.cpython-313.pyc
+│   │       └── xml_validator.py
+│   ├── infrastructure
+│   │   ├── dynamo_service.py
+│   │   ├── __init__.py
+│   │   ├── mappers
+│   │   │   ├── invoice_mapper.py
+│   │   │   └── __pycache__
+│   │   │       └── invoice_mapper.cpython-313.pyc
+│   │   ├── mock
+│   │   │   ├── config.py
+│   │   │   └── __pycache__
+│   │   │       └── config.cpython-313.pyc
+│   │   ├── no_sql_session.py
+│   │   ├── __pycache__
+│   │   │   ├── dynamo_service.cpython-313.pyc
+│   │   │   ├── __init__.cpython-313.pyc
+│   │   │   ├── no_sql_session.cpython-313.pyc
+│   │   │   ├── session_manager.cpython-313.pyc
+│   │   │   └── session_transaction.cpython-313.pyc
+│   │   ├── repositories
+│   │   │   ├── Cat_Invoices_outer_id
+│   │   │   │   ├── cat_invoice_outer_id.py
+│   │   │   │   └── __pycache__
+│   │   │   │       └── cat_invoice_outer_id.cpython-313.pyc
+│   │   │   ├── Contracts
+│   │   │   │   ├── contract_repository.py
+│   │   │   │   └── __pycache__
+│   │   │   │       └── contract_repository.cpython-313.pyc
+│   │   │   ├── Customers
+│   │   │   │   ├── customer_repository.py
+│   │   │   │   └── __pycache__
+│   │   │   │       └── customer_repository.cpython-313.pyc
+│   │   │   ├── Electronic_Postmark
+│   │   │   │   ├── electronic_postmark.py
+│   │   │   │   └── __pycache__
+│   │   │   │       └── electronic_postmark.cpython-313.pyc
+│   │   │   ├── Invoices
+│   │   │   │   ├── flat_fee_repository.py
+│   │   │   │   ├── invoice_repository.py
+│   │   │   │   └── __pycache__
+│   │   │   │       ├── flat_fee_repository.cpython-313.pyc
+│   │   │   │       └── invoice_repository.cpython-313.pyc
+│   │   │   ├── MongoFeatures
+│   │   │   │   ├── mongo_feature_repository.py
+│   │   │   │   └── __pycache__
+│   │   │   │       └── mongo_feature_repository.cpython-313.pyc
+│   │   │   ├── other_income
+│   │   │   │   ├── other_income_repository.py
+│   │   │   │   └── __pycache__
+│   │   │   │       └── other_income_repository.cpython-313.pyc
+│   │   │   ├── __pycache__
+│   │   │   │   └── repository_registry.cpython-313.pyc
+│   │   │   ├── repository_registry.py
+│   │   │   ├── sequences
+│   │   │   │   ├── __pycache__
+│   │   │   │   │   └── secuence_repository.cpython-313.pyc
+│   │   │   │   └── secuence_repository.py
+│   │   │   └── Subsidiaries
+│   │   │       ├── __pycache__
+│   │   │       │   ├── subsidiary_parameters_repository.cpython-313.pyc
+│   │   │       │   └── subsidiary_repository.cpython-313.pyc
+│   │   │       ├── subsidiary_parameters_repository.py
+│   │   │       └── subsidiary_repository.py
+│   │   ├── session_manager.py
+│   │   ├── session_transaction.py
+│   │   └── utils
+│   │       ├── array.py
+│   │       ├── context.py
+│   │       ├── dynamo.py
+│   │       ├── notification.py
+│   │       ├── pagination.py
+│   │       ├── payment_record_notifications_templates.py
+│   │       ├── __pycache__
+│   │       │   ├── context.cpython-313.pyc
+│   │       │   ├── dynamo.cpython-313.pyc
+│   │       │   ├── notification.cpython-313.pyc
+│   │       │   ├── pagination.cpython-313.pyc
+│   │       │   └── payment_record_notifications_templates.cpython-313.pyc
+│   │       └── synthetic_event.py
+│   ├── services
+│   │   ├── auxiliary_function_payment.py
+│   │   ├── bank_deposit.py
+│   │   ├── payment_helpers.py
+│   │   └── __pycache__
+│   │       ├── auxiliary_function_payment.cpython-313.pyc
+│   │       ├── bank_deposit.cpython-313.pyc
+│   │       └── payment_helpers.cpython-313.pyc
+│   └── utils
+│       ├── bool_utils.py
+│       ├── constants.py
+│       ├── importer.py
+│       ├── json.py
+│       ├── ModelsResponses
+│       │   ├── catalogs
+│       │   │   └── series.py
+│       │   ├── cat_forma_pago.py
+│       │   ├── cat_objects.py
+│       │   ├── cat_regimen_fiscal.py
+│       │   ├── cat_status.py
+│       │   ├── companies
+│       │   │   └── company.py
+│       │   ├── company.py
+│       │   ├── customer.py
+│       │   ├── invoice_details.py
+│       │   ├── invoice_fixe_data.py
+│       │   ├── invoice.py
+│       │   └── object_status.py
+│       ├── payment_records_notifications.py
+│       ├── __pycache__
+│       │   ├── bool_utils.cpython-313.pyc
+│       │   ├── constants.cpython-313.pyc
+│       │   ├── payment_records_notifications.cpython-313.pyc
+│       │   ├── refresh_domain_events.cpython-313.pyc
+│       │   └── string_utils.cpython-313.pyc
+│       ├── refresh_domain_events.py
+│       └── string_utils.py
+├── tests
+│   ├── application
+│   │   ├── test_business.py
+│   │   ├── test_credit_notes.py
+│   │   ├── test_flight_plan.py
+│   │   ├── test_invoice.py
+│   │   ├── test_payment.py
+│   │   └── test_promissory_note.py
+│   ├── fixtures
+│   │   └── common.py
+│   ├── infrastruture
+│   │   └── test_entity_manager.py
+│   └── utils
+│       └── bool_utils.py
+├── tree.txt
+└── venv
+    ├── bin
+    │   ├── python -> python3
+    │   ├── python3 -> /usr/bin/python3
+    │   └── python3.10 -> python3
+    ├── include
+    ├── lib
+    │   └── python3.10
+    │       └── site-packages
+    ├── lib64 -> lib
+    └── pyvenv.cfg
+
+270 directories, 936 files
